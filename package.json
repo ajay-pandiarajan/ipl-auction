@@ -1,0 +1,10 @@
+{
+  "name": "ipl-auction-2026",
+  "version": "2.0.0",
+  "private": true,
+  "description": "TATA IPL 2026 Auction Web App (182 Players + 2026 Team Logos)",
+  "scripts": {
+    "dev": "npx serve .",
+    "start": "npx serve ."
+  }
+}

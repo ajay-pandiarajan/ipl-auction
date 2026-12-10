@@ -1,0 +1,3149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>IPL AUCTION 2026 — Live Franchise Bidding</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg-canvas: #090A0D;
+      --surface-1: #111318;
+      --surface-2: #171A21;
+      --surface-3: #1E222B;
+      --border-hairline: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.15);
+      --text-primary: #F5F5F7;
+      --text-secondary: #8E929F;
+      --text-muted: #5C606E;
+      --accent-green: #30D158;
+      --accent-blue: #0A84FF;
+      --accent-red: #FF453A;
+      --accent-amber: #FFD60A;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Helvetica Neue", Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+      font-weight: 400;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ==================== ENTRY SPLASH: IPL LOGO ZOOM-OUT ANIMATION ==================== */
+    #ipl-entry-splash {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: radial-gradient(circle at 50% 45%, #131929 0%, #090A0D 72%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.55s ease;
+    }
+    #ipl-entry-splash.splash-exit {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .ipl-logo-zoom-out {
+      animation: iplCrestZoomOut 1.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      will-change: transform, opacity;
+    }
+    @keyframes iplCrestZoomOut {
+      0% {
+        opacity: 0;
+        transform: scale(1.65);
+        filter: blur(8px);
+      }
+      28% {
+        opacity: 1;
+        transform: scale(1.06);
+        filter: blur(0px);
+      }
+      72% {
+        opacity: 1;
+        transform: scale(0.96);
+        filter: blur(0px);
+      }
+      100% {
+        opacity: 0;
+        transform: scale(0.68);
+        filter: blur(4px);
+      }
+    }
+
+    /* ==================== DYNAMIC HIGHEST-BIDDER TEAM BACKGROUND ==================== */
+    #team-aura-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 24%, rgba(10, 132, 255, 0.12), transparent 65%);
+      transition: background 0.7s ease;
+    }
+
+    #team-logo-stage-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    #bg-highest-bidder-logo {
+      width: min(74vw, 460px);
+      height: min(74vw, 460px);
+      object-fit: contain;
+      opacity: 0.06;
+      transform: translateY(-4%) scale(1);
+      filter: saturate(1.15);
+      transition:
+        opacity 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+        transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+      will-change: transform, opacity;
+    }
+    #bg-highest-bidder-logo.active-bidder {
+      opacity: 0.16;
+      transform: translateY(-4%) scale(1.04);
+    }
+    @keyframes teamLogoPulseIn {
+      0%   { opacity: 0.04; transform: translateY(-4%) scale(0.9); }
+      60%  { opacity: 0.20; transform: translateY(-4%) scale(1.06); }
+      100% { opacity: 0.16; transform: translateY(-4%) scale(1.04); }
+    }
+    .team-logo-switch {
+      animation: teamLogoPulseIn 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* ==================== MINIMAL SLEEK SURFACES & CONTROLS ==================== */
+    .surface-card {
+      background: rgba(17, 19, 24, 0.84);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border-hairline);
+    }
+
+    .btn-sleek {
+      border-radius: 9999px;
+      border: 1px solid var(--border-hairline);
+      background: var(--surface-2);
+      color: var(--text-primary);
+      font-weight: 600;
+      transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+      cursor: pointer;
+    }
+    .btn-sleek:hover:not(:disabled) {
+      background: var(--surface-3);
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+    }
+    .btn-sleek:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+    .btn-sleek:disabled {
+      opacity: 0.32;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-primary-light {
+      border-radius: 9999px;
+      background: #F5F5F7;
+      color: #090A0D;
+      font-weight: 600;
+      border: none;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.16s ease;
+      cursor: pointer;
+    }
+    .btn-primary-light:hover {
+      background: #FFFFFF;
+      transform: translateY(-1px);
+    }
+    .btn-primary-light:active {
+      transform: scale(0.98);
+    }
+
+    .field-input {
+      background: var(--surface-1);
+      color: var(--text-primary);
+      border-radius: 14px;
+      border: 1px solid var(--border-hairline);
+      font-weight: 500;
+      outline: none;
+      transition: border-color 0.18s ease, background-color 0.18s ease;
+    }
+    .field-input::placeholder {
+      color: var(--text-muted);
+      font-weight: 400;
+    }
+    .field-input:focus {
+      border-color: rgba(255, 255, 255, 0.28);
+      background: var(--surface-2);
+    }
+
+    .material-listbox {
+      position: relative;
+      user-select: none;
+    }
+    .material-listbox-trigger {
+      background: var(--surface-1);
+      border-radius: 14px;
+      border: 1px solid var(--border-hairline);
+      cursor: pointer;
+      transition: border-color 0.16s ease, background-color 0.16s ease;
+    }
+    .material-listbox-trigger:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-2);
+    }
+    .material-listbox-menu {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      right: 0;
+      background: #161920;
+      border-radius: 14px;
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.85);
+      z-index: 60;
+      overflow: hidden;
+      animation: listboxDrop 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes listboxDrop {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .material-listbox-option {
+      padding: 13px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+    .material-listbox-option:hover {
+      background: rgba(255, 255, 255, 0.05);
+    }
+    .material-listbox-option.selected {
+      background: rgba(10, 132, 255, 0.14);
+      color: #60A5FA;
+    }
+
+    /* Subtle 3D Player Stage */
+    .stage-3d-perspective {
+      perspective: 1200px;
+    }
+    .player-3d-card {
+      transform-style: preserve-3d;
+      animation: subtleFloat3D 8s ease-in-out infinite;
+      will-change: transform;
+    }
+    @keyframes subtleFloat3D {
+      0%   { transform: rotateY(-8deg) rotateX(2deg) translateY(0px); }
+      50%  { transform: rotateY(8deg) rotateX(-1deg) translateY(-5px); }
+      100% { transform: rotateY(-8deg) rotateX(2deg) translateY(0px); }
+    }
+    .player-3d-image {
+      transform: translateZ(24px);
+      filter: drop-shadow(0 24px 34px rgba(0, 0, 0, 0.85));
+    }
+
+    /* Floating Minimal Dock */
+    .floating-dock {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(17, 19, 24, 0.88);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--border-hairline);
+      border-radius: 9999px;
+      padding: 6px 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.8);
+      z-index: 50;
+    }
+    .dock-item {
+      width: 42px;
+      height: 42px;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-secondary);
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .dock-item:hover {
+      color: var(--text-primary);
+    }
+    .dock-item.active {
+      background: #F5F5F7;
+      color: #090A0D;
+    }
+
+    /* Hammer Sweep */
+    @keyframes classySweepLeftToRight {
+      0%   { transform: translate3d(-115%, 0, 0) skewX(-10deg); opacity: 0; }
+      18%  { transform: translate3d(0%, 0, 0) skewX(-10deg); opacity: 1; }
+      82%  { transform: translate3d(0%, 0, 0) skewX(-10deg); opacity: 1; }
+      100% { transform: translate3d(115%, 0, 0) skewX(-10deg); opacity: 0; }
+    }
+    .sold-sweep-ribbon {
+      animation: classySweepLeftToRight 1.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      will-change: transform, opacity;
+    }
+
+    @keyframes depthReveal {
+      0%   { opacity: 0; transform: scale(1.08) translateY(14px); }
+      100% { opacity: 1; transform: scale(1) translateY(0px); }
+    }
+    .depth-popup-animate {
+      animation: depthReveal 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .borderless-depth-portrait {
+      filter: drop-shadow(0 30px 55px rgba(0, 0, 0, 0.95));
+      mask-image: linear-gradient(to bottom, rgba(0,0,0,1) 66%, rgba(0,0,0,0) 100%);
+      -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,1) 66%, rgba(0,0,0,0) 100%);
+    }
+
+    ::-webkit-scrollbar { width: 0px; height: 0px; }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== ENTRY SPLASH: IPL LOGO ZOOM-OUT ANIMATION ==================== -->
+  <div id="ipl-entry-splash" onclick="dismissEntrySplash()">
+    <div class="ipl-logo-zoom-out flex flex-col items-center gap-5 select-none px-6 text-center">
+      <!-- Official-style TATA IPL 2026 Vector Crest -->
+      <div class="w-28 h-28 sm:w-32 sm:h-32 rounded-3xl bg-white/[0.04] border border-white/10 flex items-center justify-center p-4 shadow-2xl">
+        <svg viewBox="0 0 140 140" class="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="iplArcGrad" x1="20" y1="20" x2="120" y2="115" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#38BDF8"/>
+              <stop offset="50%" stop-color="#2563EB"/>
+              <stop offset="100%" stop-color="#F59E0B"/>
+            </linearGradient>
+          </defs>
+          <circle cx="70" cy="70" r="56" stroke="url(#iplArcGrad)" stroke-width="5" stroke-dasharray="260 65" stroke-linecap="round"/>
+          <!-- Batter dynamic silhouette -->
+          <path d="M52 38L84 26L87 32L55 44L52 38Z" fill="#38BDF8"/>
+          <circle cx="67" cy="48" r="7.5" fill="#F5F5F7"/>
+          <path d="M58 60C62 56 71 56 75 61L83 78L75 82L69 71L64 86L74 106L66 110L54 88L58 60Z" fill="#F5F5F7"/>
+          <circle cx="98" cy="44" r="5" fill="#F59E0B"/>
+        </svg>
+      </div>
+      <div class="flex flex-col items-center gap-1.5">
+        <span class="text-[11px] font-semibold uppercase tracking-[0.28em] text-[#8E929F]">TATA IPL 2026</span>
+        <span class="text-2xl sm:text-3xl font-bold tracking-tight text-[#F5F5F7]">AUCTION ARENA</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== DYNAMIC HIGHEST-BIDDER TEAM BACKGROUND ==================== -->
+  <div id="team-aura-backdrop"></div>
+  <div id="team-logo-stage-bg">
+    <img id="bg-highest-bidder-logo" src="" alt="" />
+  </div>
+
+  <div id="app" class="relative z-10 min-h-screen flex flex-col">
+
+    <!-- ==================== VIEW 1: MINIMAL HOMEPAGE ==================== -->
+    <section id="view-home" class="flex-1 flex flex-col items-center justify-center px-6 text-center min-h-screen">
+      <div class="max-w-md w-full flex flex-col items-center gap-10">
+        <div class="flex flex-col items-center gap-3">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.04] border border-white/10 text-[11px] font-medium uppercase tracking-[0.18em] text-[#8E929F]">
+            <span>TATA IPL 2026</span>
+            <span class="text-white/25">•</span>
+            <span>182 PLAYERS</span>
+          </div>
+          <h1 class="text-5xl sm:text-6xl font-bold tracking-tight text-[#F5F5F7] select-none" style="letter-spacing: -0.035em;">
+            IPL AUCTION
+          </h1>
+          <p class="text-sm text-[#8E929F] max-w-xs leading-relaxed">
+            Real-time franchise bidding room with 2026 team crests and full 182-player auction pool.
+          </p>
+        </div>
+
+        <div class="w-full flex flex-col items-center gap-4">
+          <button onclick="navigateTo('view-setup')" class="btn-primary-light w-full max-w-xs py-4 text-base tracking-tight">
+            Create Auction Room
+          </button>
+
+          <button onclick="navigateTo('view-join')" class="text-xs font-medium text-[#8E929F] hover:text-[#F5F5F7] transition-colors py-2">
+            Have a Room ID? Join Existing Room →
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: CREATE ROOM SETUP ==================== -->
+    <section id="view-setup" class="hidden flex-1 max-w-lg w-full mx-auto px-5 pt-6 pb-28 flex-col gap-6">
+      <div class="flex items-center justify-between">
+        <button onclick="navigateTo('view-home')" class="btn-sleek w-10 h-10 flex items-center justify-center">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <span class="text-base font-semibold tracking-tight">Create Room</span>
+        <div class="w-10"></div>
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <label class="text-xs font-medium uppercase tracking-wider text-[#8E929F] px-0.5">Your Name</label>
+        <input id="host-name-input" type="text" placeholder="Enter your name" class="field-input w-full px-4 py-3.5 text-sm" />
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <label class="text-xs font-medium uppercase tracking-wider text-[#8E929F] px-0.5">Select Your Franchise (2026 Crests)</label>
+        <div id="host-team-grid" class="grid grid-cols-5 gap-2"></div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="flex flex-col gap-2">
+          <label class="text-xs font-medium uppercase tracking-wider text-[#8E929F] px-0.5">Starting Purse</label>
+          <div class="material-listbox" id="purse-listbox">
+            <div onclick="toggleListbox('purse-menu')" class="material-listbox-trigger px-4 py-3.5 flex items-center justify-between">
+              <span id="purse-selected-label" class="text-sm font-semibold tabular-nums">₹120 Crore</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8E929F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+            </div>
+            <div id="purse-menu" class="material-listbox-menu hidden">
+              <div onclick="selectPurse(120, '₹120 Crore')" class="material-listbox-option selected" data-val="120">
+                <span>₹120 Crore (Mega)</span>
+                <span class="text-xs text-[#30D158]">✓</span>
+              </div>
+              <div onclick="selectPurse(100, '₹100 Crore')" class="material-listbox-option" data-val="100">
+                <span>₹100 Crore (Standard)</span>
+                <span class="text-xs opacity-0">✓</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <label class="text-xs font-medium uppercase tracking-wider text-[#8E929F] px-0.5">Bid Timer</label>
+          <div class="material-listbox" id="timer-listbox">
+            <div onclick="toggleListbox('timer-menu')" class="material-listbox-trigger px-4 py-3.5 flex items-center justify-between">
+              <span id="timer-selected-label" class="text-sm font-semibold tabular-nums">10 Seconds</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8E929F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+            </div>
+            <div id="timer-menu" class="material-listbox-menu hidden">
+              <div onclick="selectTimer(5, '5 Seconds')" class="material-listbox-option" data-val="5">
+                <span>5 Seconds (Blitz)</span>
+                <span class="text-xs opacity-0">✓</span>
+              </div>
+              <div onclick="selectTimer(10, '10 Seconds')" class="material-listbox-option selected" data-val="10">
+                <span>10 Seconds (Standard)</span>
+                <span class="text-xs text-[#0A84FF]">✓</span>
+              </div>
+              <div onclick="selectTimer(15, '15 Seconds')" class="material-listbox-option" data-val="15">
+                <span>15 Seconds (Tactical)</span>
+                <span class="text-xs opacity-0">✓</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <button onclick="createRoomLobby()" class="btn-primary-light w-full py-4 text-base mt-2">
+        Continue to Lobby
+      </button>
+    </section>
+
+    <!-- ==================== VIEW 3: JOIN EXISTING ROOM ==================== -->
+    <section id="view-join" class="hidden flex-1 max-w-lg w-full mx-auto px-5 pt-6 pb-28 flex-col gap-6">
+      <div class="flex items-center justify-between">
+        <button onclick="navigateTo('view-home')" class="btn-sleek w-10 h-10 flex items-center justify-center">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <span class="text-base font-semibold tracking-tight">Join Room</span>
+        <div class="w-10"></div>
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <label class="text-xs font-medium uppercase tracking-wider text-[#8E929F] px-0.5">Your Name</label>
+        <input id="join-name-input" type="text" placeholder="Enter your name" class="field-input w-full px-4 py-3.5 text-sm" />
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <label class="text-xs font-medium uppercase tracking-wider text-[#8E929F] px-0.5">Room ID</label>
+        <input id="join-room-input" type="text" placeholder="e.g. IPL-739X" class="field-input w-full px-4 py-3.5 text-sm uppercase tabular-nums" />
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <label class="text-xs font-medium uppercase tracking-wider text-[#8E929F] px-0.5">Select Your Franchise</label>
+        <div id="join-team-grid" class="grid grid-cols-5 gap-2"></div>
+      </div>
+
+      <button onclick="joinExistingRoom()" class="btn-primary-light w-full py-4 text-base mt-2">
+        Enter Auction Room
+      </button>
+    </section>
+
+    <!-- ==================== VIEW 4: ROOM LOBBY & SHARE ==================== -->
+    <section id="view-lobby" class="hidden flex-1 max-w-lg w-full mx-auto px-5 pt-6 pb-28 flex-col gap-5">
+      <div class="flex items-center justify-between">
+        <button onclick="navigateTo('view-setup')" class="btn-sleek w-10 h-10 flex items-center justify-center">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <span class="text-base font-semibold tracking-tight">Auction Lobby</span>
+        <div class="w-10"></div>
+      </div>
+
+      <div class="surface-card rounded-2xl p-6 flex flex-col items-center gap-4">
+        <span class="text-[11px] font-medium uppercase tracking-[0.2em] text-[#8E929F]">Room Code</span>
+        <div id="display-room-id" class="text-4xl font-bold tracking-wider text-[#F5F5F7] tabular-nums">IPL-739X</div>
+
+        <div class="flex items-center gap-2.5 w-full">
+          <button onclick="copyRoomLink()" id="copy-room-btn" class="btn-sleek flex-1 py-3 text-xs flex items-center justify-center gap-2">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span id="copy-btn-text">Copy Invite Link</span>
+          </button>
+
+          <label class="btn-sleek px-4 py-3 text-xs flex items-center justify-center gap-1.5 cursor-pointer" title="Load local folder containing player PNGs">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <span id="folder-upload-label">Load Photos</span>
+            <input type="file" webkitdirectory directory multiple accept="image/*" onchange="handleLocalPlayerFolderUpload(event)" class="hidden" />
+          </label>
+        </div>
+
+        <div class="flex items-center gap-3 text-xs text-[#8E929F] tabular-nums">
+          <span id="lobby-purse-badge">Purse: ₹120 Cr</span>
+          <span class="text-white/20">•</span>
+          <span id="lobby-timer-badge">Timer: 10s</span>
+          <span class="text-white/20">•</span>
+          <span>182 Players</span>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-2.5">
+        <div class="flex items-center justify-between px-0.5">
+          <span class="text-xs font-medium uppercase tracking-wider text-[#8E929F]">Franchises (10/10 Ready)</span>
+          <span class="text-xs font-medium text-[#30D158]">● Ready</span>
+        </div>
+        <div id="lobby-participants-list" class="flex flex-col gap-2 max-h-64 overflow-y-auto"></div>
+      </div>
+
+      <button onclick="startAuction()" class="btn-primary-light w-full py-4 text-base">
+        Start Live Auction
+      </button>
+    </section>
+
+    <!-- ==================== VIEW 5: LIVE AUCTION ARENA ==================== -->
+    <section id="view-auction" class="hidden flex-1 max-w-2xl w-full mx-auto px-4 pt-5 pb-28 flex-col gap-4">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span id="auction-room-pill" class="surface-card px-3 py-1.5 rounded-full text-xs font-medium text-[#8E929F] tabular-nums">IPL-739X</span>
+          <span id="auction-set-pill" class="surface-card px-3 py-1.5 rounded-full text-xs font-semibold text-[#F5F5F7] tabular-nums">1 / 182</span>
+        </div>
+
+        <button id="pause-toggle-btn" onclick="togglePauseAuction()" class="btn-sleek px-3.5 py-1.5 text-xs flex items-center gap-1.5">
+          <span id="pause-icon">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+          </span>
+          <span id="pause-label">Pause</span>
+        </button>
+      </div>
+
+      <!-- 3D Player Portrait Stage (Overlaid cleanly on top of the leading team's 2026 logo watermark) -->
+      <div class="relative flex flex-col items-center justify-center pt-1 pb-1 stage-3d-perspective">
+        <div id="player-3d-wrapper" class="player-3d-card relative w-52 h-60 sm:w-60 sm:h-68 flex items-center justify-center">
+          <img id="current-player-img" src="players/rishabh_pant.png" alt="Rishabh Pant" class="player-3d-image w-full h-full object-contain select-none pointer-events-none" />
+        </div>
+
+        <div class="text-center -mt-2 z-10">
+          <div class="inline-flex items-center gap-2 surface-card px-3 py-1 rounded-full text-[11px] font-medium uppercase tracking-wider text-[#8E929F] mb-1.5 tabular-nums">
+            <span id="current-player-role">BATSMAN</span>
+            <span class="text-white/25">•</span>
+            <span>BASE <span id="current-player-base" class="text-[#F5F5F7]">₹2.00 CR</span></span>
+          </div>
+          <h2 id="current-player-name" class="text-3xl sm:text-4xl font-bold tracking-tight text-[#F5F5F7]" style="letter-spacing: -0.025em;">Rishabh Pant</h2>
+        </div>
+      </div>
+
+      <!-- Current Bid + Leading Team 2026 Crest + Countdown Timer -->
+      <div class="surface-card rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-4">
+        <div class="min-w-0 flex-1">
+          <div class="text-[11px] font-medium uppercase tracking-wider text-[#8E929F]">Current Highest Bid</div>
+          <div id="current-bid-amount" class="text-3xl sm:text-4xl font-bold text-[#30D158] mt-0.5 tracking-tight tabular-nums">₹2.00 CR</div>
+          <div class="flex items-center gap-2 mt-1.5">
+            <img id="leading-team-mini-logo" src="" alt="" class="hidden w-5 h-5 object-contain shrink-0" />
+            <span id="current-bidder-label" class="text-xs font-medium text-[#8E929F] truncate">Opening Base Price</span>
+          </div>
+        </div>
+
+        <div class="relative w-14 h-14 sm:w-16 sm:h-16 flex items-center justify-center shrink-0">
+          <svg class="w-full h-full -rotate-90" viewBox="0 0 64 64">
+            <circle cx="32" cy="32" r="27" stroke="rgba(255,255,255,0.08)" stroke-width="4.5" fill="none" />
+            <circle id="timer-progress-ring" cx="32" cy="32" r="27" stroke="#0A84FF" stroke-width="4.5" stroke-linecap="round" fill="none" stroke-dasharray="169.6" stroke-dashoffset="0" style="transition: stroke-dashoffset 0.25s linear, stroke 0.25s ease;" />
+          </svg>
+          <span id="timer-seconds-text" class="absolute text-base font-bold text-[#F5F5F7] tabular-nums">10s</span>
+        </div>
+      </div>
+
+      <div id="consecutive-lock-banner" class="hidden surface-card rounded-xl px-4 py-2 text-center text-xs font-medium text-[#FFD60A]">
+        You hold the highest bid — waiting for a counter-bid.
+      </div>
+
+      <!-- Clean Tactile Bid Increment Buttons -->
+      <div class="grid grid-cols-2 gap-2.5">
+        <button id="btn-bid-20l" onclick="placeUserBid(0.20)" class="btn-sleek py-3.5 px-4 text-sm tabular-nums" style="background: #30D158; color: #090A0D; border-color: transparent;">
+          +₹20 Lakh
+        </button>
+        <button id="btn-bid-50l" onclick="placeUserBid(0.50)" class="btn-sleek py-3.5 px-4 text-sm tabular-nums" style="background: #0A84FF; color: #FFFFFF; border-color: transparent;">
+          +₹50 Lakh
+        </button>
+        <button id="btn-bid-1cr" onclick="placeUserBid(1.00)" class="btn-sleek py-3.5 px-4 text-sm tabular-nums">
+          +₹1 Crore
+        </button>
+        <button id="btn-bid-2cr" onclick="placeUserBid(2.00)" class="btn-sleek py-3.5 px-4 text-sm tabular-nums">
+          +₹2 Crore
+        </button>
+      </div>
+
+      <div class="flex items-center justify-between gap-2.5">
+        <div class="surface-card rounded-full px-4 py-2.5 flex-1 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <img id="user-team-mini-logo" src="" alt="" class="w-5 h-5 object-contain" />
+            <span class="text-xs font-medium text-[#8E929F]" id="user-team-badge">PURSE</span>
+          </div>
+          <span class="text-sm font-semibold text-[#F5F5F7] tabular-nums" id="user-remaining-purse">₹120.00 CR</span>
+        </div>
+        <button id="btn-pass" onclick="passCurrentPlayer()" class="btn-sleek px-6 py-2.5 text-xs" style="color: #FF453A; border-color: rgba(255,69,58,0.3);">
+          Pass
+        </button>
+      </div>
+
+      <!-- Up Next Queue -->
+      <div class="flex flex-col gap-2 pt-1">
+        <span class="text-[11px] font-medium uppercase tracking-wider text-[#8E929F] px-0.5">Up Next</span>
+        <div id="up-next-strip" class="grid grid-cols-3 gap-2"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 6: ALL FRANCHISES PURSE & PURCHASES ==================== -->
+    <section id="view-teams" class="hidden flex-1 max-w-2xl w-full mx-auto px-4 pt-6 pb-28 flex-col gap-5">
+      <div class="flex items-center justify-between">
+        <h2 class="text-xl font-bold tracking-tight">Franchise Purses & Squads</h2>
+        <span class="text-xs font-medium text-[#8E929F]">10 Teams</span>
+      </div>
+      <div id="all-teams-list" class="flex flex-col gap-2.5"></div>
+    </section>
+
+    <!-- ==================== VIEW 7: PLAYERS DIRECTORY ==================== -->
+    <section id="view-sorted" class="hidden flex-1 max-w-2xl w-full mx-auto px-4 pt-6 pb-28 flex-col gap-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-xl font-bold tracking-tight">Players Directory</h2>
+        <div class="flex items-center gap-2">
+          <label class="btn-sleek px-3 py-1.5 text-[11px] flex items-center gap-1.5 cursor-pointer" title="Load local folder containing player PNGs">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <span id="dir-upload-label">Load Photos</span>
+            <input type="file" webkitdirectory directory multiple accept="image/*" onchange="handleLocalPlayerFolderUpload(event)" class="hidden" />
+          </label>
+          <span id="total-sold-counter" class="text-xs font-semibold text-[#30D158] tabular-nums">0 / 182</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-1.5 surface-card p-1 rounded-full">
+        <button onclick="setDirectoryMode('sold')" id="dir-mode-sold" class="py-2 rounded-full text-xs font-semibold bg-[#222630] text-[#F5F5F7]">Sold in Auction</button>
+        <button onclick="setDirectoryMode('pool')" id="dir-mode-pool" class="py-2 rounded-full text-xs font-medium text-[#8E929F]">All 182 IPL Players</button>
+      </div>
+
+      <input id="player-search-input" oninput="renderSortedPlayersView()" type="text" placeholder="Search player by name..." class="field-input w-full px-4 py-3 text-sm" />
+
+      <div class="flex items-center gap-2 overflow-x-auto pb-1">
+        <button onclick="setRoleFilter('All')" id="filter-All" class="btn-sleek px-4 py-2 text-xs" style="background: #F5F5F7; color: #090A0D; border-color: transparent;">All</button>
+        <button onclick="setRoleFilter('Batsman')" id="filter-Batsman" class="btn-sleek px-4 py-2 text-xs">Batsman</button>
+        <button onclick="setRoleFilter('Bowler')" id="filter-Bowler" class="btn-sleek px-4 py-2 text-xs">Bowler</button>
+        <button onclick="setRoleFilter('All-Rounder')" id="filter-All-Rounder" class="btn-sleek px-4 py-2 text-xs">All-Rounder</button>
+      </div>
+
+      <div id="sorted-players-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+    </section>
+
+  </div>
+
+  <!-- ==================== PAUSE OVERLAY ==================== -->
+  <div id="pause-overlay" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-xl flex flex-col items-center justify-center px-6 text-center">
+    <div class="surface-card rounded-2xl p-7 max-w-sm w-full flex flex-col items-center gap-5">
+      <div class="w-14 h-14 rounded-full bg-white/[0.05] border border-white/10 flex items-center justify-center text-[#FFD60A]">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+      </div>
+      <div>
+        <h3 class="text-xl font-bold tracking-tight">Auction Paused</h3>
+        <p class="text-xs text-[#8E929F] mt-1">Bidding timer is frozen for all participants.</p>
+      </div>
+      <button onclick="togglePauseAuction()" class="btn-primary-light w-full py-3.5 text-sm">
+        Resume Auction
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== STAGE 1: HAMMER SWEEP ==================== -->
+  <div id="sold-sweep-overlay" class="hidden fixed inset-0 z-50 bg-black/85 flex items-center justify-center overflow-hidden pointer-events-none">
+    <div id="sold-sweep-banner" class="sold-sweep-ribbon w-[130%] py-8 bg-[#111318] border-y border-white/15 shadow-2xl flex flex-col items-center justify-center">
+      <span id="sweep-status-text" class="text-6xl sm:text-8xl font-bold tracking-tighter text-[#30D158]" style="letter-spacing: -0.04em;">SOLD</span>
+      <span id="sweep-sub-text" class="text-xs sm:text-sm font-semibold uppercase tracking-[0.2em] text-[#F5F5F7]/80 mt-2">HAMMER DOWN</span>
+    </div>
+  </div>
+
+  <!-- ==================== STAGE 2: FULLSCREEN SOLD CELEBRATION ==================== -->
+  <div id="celebration-fullscreen-overlay" class="hidden fixed inset-0 z-50 bg-[#090A0D] flex flex-col items-center justify-between overflow-hidden">
+    <canvas id="cracker-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-20"></canvas>
+    <img id="celebration-team-watermark" src="" alt="" class="fixed w-96 h-96 object-contain opacity-15 pointer-events-none z-0" />
+
+    <div class="relative w-full h-full flex flex-col items-center justify-center depth-popup-animate z-10 px-6">
+      <img id="celebration-player-img" src="" alt="Sold Player" class="borderless-depth-portrait w-full max-w-lg h-[66vh] object-contain select-none" />
+
+      <div class="absolute bottom-12 left-0 right-0 px-6 text-center flex flex-col items-center gap-2.5 z-30">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.08] border border-white/15">
+          <img id="celebration-team-crest" src="" alt="" class="w-4 h-4 object-contain" />
+          <span id="celebration-badge" class="text-[11px] font-semibold uppercase tracking-widest text-[#F5F5F7]">OFFICIAL SIGNING</span>
+        </div>
+        <h2 id="celebration-headline" class="text-2xl sm:text-4xl font-bold tracking-tight text-[#F5F5F7] max-w-xl leading-tight">
+          Rishabh Pant sold to Lucknow Super Giants for ₹27.00 Cr
+        </h2>
+        <button onclick="advanceToNextPlayer()" class="btn-primary-light mt-3 px-8 py-3.5 text-sm">
+          Next Player →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== FLOATING 4-ICON BOTTOM PILL DOCK ==================== -->
+  <nav id="bottom-dock" class="floating-dock hidden">
+    <button onclick="switchAuctionTab('view-auction')" id="dock-view-auction" class="dock-item active" title="Live Auction">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
+    </button>
+    <button onclick="switchAuctionTab('view-sorted')" id="dock-view-sorted" class="dock-item" title="Players Directory">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+    </button>
+    <button onclick="switchAuctionTab('view-teams')" id="dock-view-teams" class="dock-item" title="Franchise Purses">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+    </button>
+    <button onclick="switchAuctionTab('view-lobby')" id="dock-view-lobby" class="dock-item" title="Room Info">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>
+    </button>
+  </nav>
+
+  <script>
+    const IPL_TEAMS = [
+      {
+        code: "CSK",
+        name: "Chennai Super Kings",
+        color: "#F9CD05",
+        accent: "#E5B800",
+        logo: "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/5G8eFjkPKNalIgL2FOtovg_500x500.png",
+        fallbackLogo: "https://documents.iplt20.com/ipl/CSK/logos/Logooutline/CSKoutline.png"
+      },
+      {
+        code: "MI",
+        name: "Mumbai Indians",
+        color: "#004BA0",
+        accent: "#0066CC",
+        logo: "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/HmiWb77BmJDs6sHvn77v_Q_500x500.png",
+        fallbackLogo: "https://documents.iplt20.com/ipl/MI/Logos/Logooutline/MIoutline.png"
+      },
+      {
+        code: "RCB",
+        name: "Royal Challengers Bengaluru",
+        color: "#EC1C24",
+        accent: "#D41920",
+        logo: "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/xUS54-BA0dFZPMtbCiHkzQ_500x500.png",
+        fallbackLogo: "https://documents.iplt20.com/ipl/RCB/Logos/Logooutline/RCBoutline.png"
+      },
+      {
+        code: "KKR",
+        name: "Kolkata Knight Riders",
+        color: "#56308A",
+        accent: "#7C4DFF",
+        logo: "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/bV4wF2dFs6IPc2BMtjgGZw_500x500.png",
+        fallbackLogo: "https://documents.iplt20.com/ipl/KKR/Logos/Logooutline/KKRoutline.png"
+      },
+      {
+        code: "SRH",
+        name: "Sunrisers Hyderabad",
+        color: "#FF822A",
+        accent: "#F26522",
+        logo: "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/W0OCBYc05c5MFMrctF62kg_500x500.png",
+        fallbackLogo: "https://documents.iplt20.com/ipl/SRH/Logos/Logooutline/SRHoutline.png"
+      },
+      {
+        code: "RR",
+        name: "Rajasthan Royals",
+        color: "#EA1A85",
+        accent: "#D81B7A",
+        logo: "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/GqIU6xhQAnCpy_Cbr2LZRA_500x500.png",
+        fallbackLogo: "https://documents.iplt20.com/ipl/RR/Logos/Logooutline/RRoutline.png"
+      },
+      {
+        code: "DC",
+        name: "Delhi Capitals",
+        color: "#0078BC",
+        accent: "#1B9CE5",
+        logo: "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/HzUX6_c8j7pwBCetmct2FQ_500x500.png",
+        fallbackLogo: "https://documents.iplt20.com/ipl/DC/Logos/Logooutline/DCoutline.png"
+      },
+      {
+        code: "PBKS",
+        name: "Punjab Kings",
+        color: "#ED1B24",
+        accent: "#D9161F",
+        logo: "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/XUAb4iA3XozYbH_cXQCryQ_500x500.png",
+        fallbackLogo: "https://documents.iplt20.com/ipl/PBKS/Logos/Logooutline/PBKSoutline.png"
+      },
+      {
+        code: "LSG",
+        name: "Lucknow Super Giants",
+        color: "#00AEEF",
+        accent: "#0095D9",
+        logo: "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/OqrL0ztLy13FBpvuF6GCBQ_500x500.png",
+        fallbackLogo: "https://documents.iplt20.com/ipl/LSG/Logos/Logooutline/LSGoutline.png"
+      },
+      {
+        code: "GT",
+        name: "Gujarat Titans",
+        color: "#3B4B6B",
+        accent: "#5C73A3",
+        logo: "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/aTE8G7q-OcAobWvDd6sizQ_500x500.png",
+        fallbackLogo: "https://documents.iplt20.com/ipl/GT/Logos/Logooutline/GToutline.png"
+      }
+    ];
+
+    const TEAM_BY_CODE = Object.fromEntries(IPL_TEAMS.map(t => [t.code, t]));
+
+    // Complete 182 Sold Players from TATA IPL 2025 Auction
+    const PLAYERS_POOL = [
+  {
+    "id": "rishabh_pant",
+    "legacyId": "rishabh_pant",
+    "name": "Rishabh Pant",
+    "ipl2025Team": "LSG",
+    "role": "Batsman",
+    "base": 2.0
+  },
+  {
+    "id": "shreyas_iyer",
+    "legacyId": "shreyas_iyer",
+    "name": "Shreyas Iyer",
+    "ipl2025Team": "PBKS",
+    "role": "Batsman",
+    "base": 2.0
+  },
+  {
+    "id": "jos_buttler",
+    "legacyId": "jos_buttler",
+    "name": "Jos Buttler",
+    "ipl2025Team": "GT",
+    "role": "Batsman",
+    "base": 2.0
+  },
+  {
+    "id": "arshdeep_singh",
+    "legacyId": "arshdeep_singh",
+    "name": "Arshdeep Singh",
+    "ipl2025Team": "PBKS",
+    "role": "Bowler",
+    "base": 2.0
+  },
+  {
+    "id": "kagiso_rabada",
+    "legacyId": "kagiso_rabada",
+    "name": "Kagiso Rabada",
+    "ipl2025Team": "GT",
+    "role": "Bowler",
+    "base": 2.0
+  },
+  {
+    "id": "mitchell_starc",
+    "legacyId": "mitchell_starc",
+    "name": "Mitchell Starc",
+    "ipl2025Team": "DC",
+    "role": "Bowler",
+    "base": 2.0
+  },
+  {
+    "id": "kl_rahul",
+    "legacyId": "kl_rahul",
+    "name": "KL Rahul",
+    "ipl2025Team": "DC",
+    "role": "Batsman",
+    "base": 2.0
+  },
+  {
+    "id": "yuzvendra_chahal",
+    "legacyId": "yuzvendra_chahal",
+    "name": "Yuzvendra Chahal",
+    "ipl2025Team": "PBKS",
+    "role": "Bowler",
+    "base": 2.0
+  },
+  {
+    "id": "liam_livingstone",
+    "legacyId": "liam_livingstone",
+    "name": "Liam Livingstone",
+    "ipl2025Team": "RCB",
+    "role": "All-Rounder",
+    "base": 2.0
+  },
+  {
+    "id": "david_miller",
+    "legacyId": "david_miller",
+    "name": "David Miller",
+    "ipl2025Team": "LSG",
+    "role": "Batsman",
+    "base": 1.5
+  },
+  {
+    "id": "mohammed_shami",
+    "legacyId": "mohammed_shami",
+    "name": "Mohammed Shami",
+    "ipl2025Team": "SRH",
+    "role": "Bowler",
+    "base": 2.0
+  },
+  {
+    "id": "mohammed_siraj",
+    "legacyId": "mohammed_siraj",
+    "name": "Mohammed Siraj",
+    "ipl2025Team": "GT",
+    "role": "Bowler",
+    "base": 2.0
+  },
+  {
+    "id": "venkatesh_iyer",
+    "legacyId": "venkatesh_iyer",
+    "name": "Venkatesh Iyer",
+    "ipl2025Team": "KKR",
+    "role": "All-Rounder",
+    "base": 2.0
+  },
+  {
+    "id": "trent_boult",
+    "legacyId": "trent_boult",
+    "name": "Trent Boult",
+    "ipl2025Team": "MI",
+    "role": "Bowler",
+    "base": 2.0
+  },
+  {
+    "id": "jofra_archer",
+    "legacyId": "jofra_archer",
+    "name": "Jofra Archer",
+    "ipl2025Team": "RR",
+    "role": "Bowler",
+    "base": 2.0
+  },
+  {
+    "id": "josh_hazlewood",
+    "legacyId": "josh_hazlewood",
+    "name": "Josh Hazlewood",
+    "ipl2025Team": "RCB",
+    "role": "Bowler",
+    "base": 2.0
+  },
+  {
+    "id": "phil_salt",
+    "legacyId": "phil_salt",
+    "name": "Phil Salt",
+    "ipl2025Team": "RCB",
+    "role": "Batsman",
+    "base": 2.0
+  },
+  {
+    "id": "ishan_kishan",
+    "legacyId": "ishan_kishan",
+    "name": "Ishan Kishan",
+    "ipl2025Team": "SRH",
+    "role": "Batsman",
+    "base": 2.0
+  },
+  {
+    "id": "marcus_stoinis",
+    "legacyId": "marcus_stoinis",
+    "name": "Marcus Stoinis",
+    "ipl2025Team": "PBKS",
+    "role": "All-Rounder",
+    "base": 2.0
+  },
+  {
+    "id": "jitesh_sharma",
+    "legacyId": "jitesh_sharma",
+    "name": "Jitesh Sharma",
+    "ipl2025Team": "RCB",
+    "role": "Batsman",
+    "base": 1.0
+  },
+  {
+    "id": "bhuvneshwar_kumar",
+    "legacyId": "bhuvneshwar_kumar",
+    "name": "Bhuvneshwar Kumar",
+    "ipl2025Team": "RCB",
+    "role": "Bowler",
+    "base": 2.0
+  },
+  {
+    "id": "t_natarajan",
+    "legacyId": "t_natarajan",
+    "name": "T. Natarajan",
+    "ipl2025Team": "DC",
+    "role": "Bowler",
+    "base": 2.0
+  },
+  {
+    "id": "noor_ahmad",
+    "legacyId": "noor_ahmad",
+    "name": "Noor Ahmad",
+    "ipl2025Team": "CSK",
+    "role": "Bowler",
+    "base": 2.0
+  },
+  {
+    "id": "ravichandran_ashwin",
+    "legacyId": "ravichandran_ashwin",
+    "name": "Ravichandran Ashwin",
+    "ipl2025Team": "CSK",
+    "role": "All-Rounder",
+    "base": 2.0
+  },
+  {
+    "id": "avesh_khan",
+    "legacyId": "avesh_khan",
+    "name": "Avesh Khan",
+    "ipl2025Team": "LSG",
+    "role": "Bowler",
+    "base": 2.0
+  },
+  {
+    "id": "prasidh_krishna",
+    "legacyId": "prasidh_krishna",
+    "name": "Prasidh Krishna",
+    "ipl2025Team": "GT",
+    "role": "Bowler",
+    "base": 2.0
+  },
+  {
+    "id": "deepak_chahar",
+    "legacyId": "deepak_chahar",
+    "name": "Deepak Chahar",
+    "ipl2025Team": "MI",
+    "role": "Bowler",
+    "base": 2.0
+  },
+  {
+    "id": "jake_fraser_mcgurk",
+    "legacyId": "jake_fraser_mcgurk",
+    "name": "Jake Fraser-McGurk",
+    "ipl2025Team": "DC",
+    "role": "Batsman",
+    "base": 2.0
+  },
+  {
+    "id": "harshal_patel",
+    "legacyId": "harshal_patel",
+    "name": "Harshal Patel",
+    "ipl2025Team": "SRH",
+    "role": "All-Rounder",
+    "base": 2.0
+  },
+  {
+    "id": "mukesh_kumar",
+    "legacyId": "mukesh_kumar",
+    "name": "Mukesh Kumar",
+    "ipl2025Team": "DC",
+    "role": "Bowler",
+    "base": 2.0
+  },
+  {
+    "id": "akash_deep",
+    "legacyId": "akash_deep",
+    "name": "Akash Deep",
+    "ipl2025Team": "LSG",
+    "role": "Bowler",
+    "base": 1.0
+  },
+  {
+    "id": "marco_jansen",
+    "legacyId": "marco_jansen",
+    "name": "Marco Jansen",
+    "ipl2025Team": "PBKS",
+    "role": "All-Rounder",
+    "base": 1.25
+  },
+  {
+    "id": "anrich_nortje",
+    "legacyId": "anrich_nortje",
+    "name": "Anrich Nortje",
+    "ipl2025Team": "KKR",
+    "role": "Bowler",
+    "base": 2.0
+  },
+  {
+    "id": "tushar_deshpande",
+    "legacyId": "tushar_deshpande",
+    "name": "Tushar Deshpande",
+    "ipl2025Team": "RR",
+    "role": "Bowler",
+    "base": 1.0
+  },
+  {
+    "id": "devon_conway",
+    "legacyId": "devon_conway",
+    "name": "Devon Conway",
+    "ipl2025Team": "CSK",
+    "role": "Batsman",
+    "base": 2.0
+  },
+  {
+    "id": "harry_brook",
+    "legacyId": "harry_brook",
+    "name": "Harry Brook",
+    "ipl2025Team": "DC",
+    "role": "Batsman",
+    "base": 2.0
+  },
+  {
+    "id": "rasikh_dar",
+    "legacyId": "rasikh_dar",
+    "name": "Rasikh Dar",
+    "ipl2025Team": "RCB",
+    "role": "Bowler",
+    "base": 0.3
+  },
+  {
+    "id": "krunal_pandya",
+    "legacyId": "krunal_pandya",
+    "name": "Krunal Pandya",
+    "ipl2025Team": "RCB",
+    "role": "All-Rounder",
+    "base": 2.0
+  },
+  {
+    "id": "will_jacks",
+    "legacyId": "will_jacks",
+    "name": "Will Jacks",
+    "ipl2025Team": "MI",
+    "role": "All-Rounder",
+    "base": 2.0
+  },
+  {
+    "id": "naman_dhir",
+    "legacyId": "naman_dhir",
+    "name": "Naman Dhir",
+    "ipl2025Team": "MI",
+    "role": "All-Rounder",
+    "base": 0.3
+  },
+  {
+    "id": "wanindu_hasaranga",
+    "legacyId": "wanindu_hasaranga",
+    "name": "Wanindu Hasaranga",
+    "ipl2025Team": "RR",
+    "role": "All-Rounder",
+    "base": 2.0
+  },
+  {
+    "id": "syed_khaleel_ahmed",
+    "legacyId": "syed_khaleel_ahmed",
+    "name": "Syed Khaleel Ahmed",
+    "ipl2025Team": "CSK",
+    "role": "Bowler",
+    "base": 2.0
+  },
+  {
+    "id": "allah_ghazanfar",
+    "legacyId": "allah_ghazanfar",
+    "name": "Allah Ghazanfar",
+    "ipl2025Team": "MI",
+    "role": "Bowler",
+    "base": 0.75
+  },
+  {
+    "id": "maheesh_theekshana",
+    "legacyId": "maheesh_theekshana",
+    "name": "Maheesh Theekshana",
+    "ipl2025Team": "RR",
+    "role": "Bowler",
+    "base": 2.0
+  },
+  {
+    "id": "abdul_samad",
+    "legacyId": "abdul_samad",
+    "name": "Abdul Samad",
+    "ipl2025Team": "LSG",
+    "role": "Batsman",
+    "base": 0.3
+  },
+  {
+    "id": "nehal_wadhera",
+    "legacyId": "nehal_wadhera",
+    "name": "Nehal Wadhera",
+    "ipl2025Team": "PBKS",
+    "role": "Batsman",
+    "base": 0.3
+  },
+  {
+    "id": "glenn_maxwell",
+    "legacyId": "glenn_maxwell",
+    "name": "Glenn Maxwell",
+    "ipl2025Team": "PBKS",
+    "role": "All-Rounder",
+    "base": 2.0
+  },
+  {
+    "id": "nitish_rana",
+    "legacyId": "nitish_rana",
+    "name": "Nitish Rana",
+    "ipl2025Team": "RR",
+    "role": "All-Rounder",
+    "base": 1.5
+  },
+  {
+    "id": "rachin_ravindra",
+    "legacyId": "rachin_ravindra",
+    "name": "Rachin Ravindra",
+    "ipl2025Team": "CSK",
+    "role": "All-Rounder",
+    "base": 1.5
+  },
+  {
+    "id": "ashutosh_sharma",
+    "legacyId": "ashutosh_sharma",
+    "name": "Ashutosh Sharma",
+    "ipl2025Team": "DC",
+    "role": "Batsman",
+    "base": 0.3
+  },
+  {
+    "id": "priyansh_arya",
+    "legacyId": "priyansh_arya",
+    "name": "Priyansh Arya",
+    "ipl2025Team": "PBKS",
+    "role": "Batsman",
+    "base": 0.3
+  },
+  {
+    "id": "quinton_de_kock",
+    "legacyId": "quinton_de_kock",
+    "name": "Quinton de Kock",
+    "ipl2025Team": "KKR",
+    "role": "Batsman",
+    "base": 2.0
+  },
+  {
+    "id": "anshul_kamboj",
+    "legacyId": "anshul_kamboj",
+    "name": "Anshul Kamboj",
+    "ipl2025Team": "CSK",
+    "role": "All-Rounder",
+    "base": 0.3
+  },
+  {
+    "id": "rahul_tripathi",
+    "legacyId": "rahul_tripathi",
+    "name": "Rahul Tripathi",
+    "ipl2025Team": "CSK",
+    "role": "Batsman",
+    "base": 0.75
+  },
+  {
+    "id": "mitchell_marsh",
+    "legacyId": "mitchell_marsh",
+    "name": "Mitchell Marsh",
+    "ipl2025Team": "LSG",
+    "role": "All-Rounder",
+    "base": 2.0
+  },
+  {
+    "id": "washington_sundar",
+    "legacyId": "washington_sundar",
+    "name": "Washington Sundar",
+    "ipl2025Team": "GT",
+    "role": "All-Rounder",
+    "base": 2.0
+  },
+  {
+    "id": "abhinav_manohar",
+    "legacyId": "abhinav_manohar",
+    "name": "Abhinav Manohar",
+    "ipl2025Team": "SRH",
+    "role": "Batsman",
+    "base": 0.3
+  },
+  {
+    "id": "rahul_chahar",
+    "legacyId": "rahul_chahar",
+    "name": "Rahul Chahar",
+    "ipl2025Team": "SRH",
+    "role": "Bowler",
+    "base": 1.0
+  },
+  {
+    "id": "angkrish_raghuvanshi",
+    "legacyId": "angkrish_raghuvanshi",
+    "name": "Angkrish Raghuvanshi",
+    "ipl2025Team": "KKR",
+    "role": "Batsman",
+    "base": 0.3
+  },
+  {
+    "id": "tim_david",
+    "legacyId": "tim_david",
+    "name": "Tim David",
+    "ipl2025Team": "RCB",
+    "role": "Batsman",
+    "base": 2.0
+  },
+  {
+    "id": "spencer_johnson",
+    "legacyId": "spencer_johnson",
+    "name": "Spencer Johnson",
+    "ipl2025Team": "KKR",
+    "role": "Bowler",
+    "base": 2.0
+  },
+  {
+    "id": "josh_inglis",
+    "legacyId": "josh_inglis",
+    "name": "Josh Inglis",
+    "ipl2025Team": "PBKS",
+    "role": "Batsman",
+    "base": 2.0
+  },
+  {
+    "id": "jacob_bethell",
+    "legacyId": "jacob_bethell",
+    "name": "Jacob Bethell",
+    "ipl2025Team": "RCB",
+    "role": "All-Rounder",
+    "base": 1.25
+  },
+  {
+    "id": "suyash_sharma",
+    "legacyId": "suyash_sharma",
+    "name": "Suyash Sharma",
+    "ipl2025Team": "RCB",
+    "role": "Bowler",
+    "base": 0.3
+  },
+  {
+    "id": "sherfane_rutherford",
+    "legacyId": "sherfane_rutherford",
+    "name": "Sherfane Rutherford",
+    "ipl2025Team": "GT",
+    "role": "All-Rounder",
+    "base": 1.5
+  },
+  {
+    "id": "sam_curran",
+    "legacyId": "sam_curran",
+    "name": "Sam Curran",
+    "ipl2025Team": "CSK",
+    "role": "All-Rounder",
+    "base": 2.0
+  },
+  {
+    "id": "azmatullah_omarzai",
+    "legacyId": "azmatullah_omarzai",
+    "name": "Azmatullah Omarzai",
+    "ipl2025Team": "PBKS",
+    "role": "All-Rounder",
+    "base": 1.5
+  },
+  {
+    "id": "shahbaz_ahamad",
+    "legacyId": "shahbaz_ahamad",
+    "name": "Shahbaz Ahamad",
+    "ipl2025Team": "LSG",
+    "role": "All-Rounder",
+    "base": 1.0
+  },
+  {
+    "id": "gerald_coetzee",
+    "legacyId": "gerald_coetzee",
+    "name": "Gerald Coetzee",
+    "ipl2025Team": "GT",
+    "role": "Bowler",
+    "base": 1.25
+  },
+  {
+    "id": "adam_zampa",
+    "legacyId": "adam_zampa",
+    "name": "Adam Zampa",
+    "ipl2025Team": "SRH",
+    "role": "Bowler",
+    "base": 2.0
+  },
+  {
+    "id": "gurjapneet_singh",
+    "legacyId": "gurjapneet_singh",
+    "name": "Gurjapneet Singh",
+    "ipl2025Team": "CSK",
+    "role": "Bowler",
+    "base": 0.3
+  },
+  {
+    "id": "mohit_sharma",
+    "legacyId": "mohit_sharma",
+    "name": "Mohit Sharma",
+    "ipl2025Team": "DC",
+    "role": "Bowler",
+    "base": 0.5
+  },
+  {
+    "id": "nathan_ellis",
+    "legacyId": "nathan_ellis",
+    "name": "Nathan Ellis",
+    "ipl2025Team": "CSK",
+    "role": "Bowler",
+    "base": 1.25
+  },
+  {
+    "id": "faf_du_plessis",
+    "legacyId": "faf_du_plessis",
+    "name": "Faf du Plessis",
+    "ipl2025Team": "DC",
+    "role": "Batsman",
+    "base": 2.0
+  },
+  {
+    "id": "moeen_ali",
+    "legacyId": "moeen_ali",
+    "name": "Moeen Ali",
+    "ipl2025Team": "KKR",
+    "role": "All-Rounder",
+    "base": 2.0
+  },
+  {
+    "id": "rahmanullah_gurbaz",
+    "legacyId": "rahmanullah_gurbaz",
+    "name": "Rahmanullah Gurbaz",
+    "ipl2025Team": "KKR",
+    "role": "Batsman",
+    "base": 2.0
+  },
+  {
+    "id": "aiden_markram",
+    "legacyId": "aiden_markram",
+    "name": "Aiden Markram",
+    "ipl2025Team": "LSG",
+    "role": "Batsman",
+    "base": 2.0
+  },
+  {
+    "id": "mitchell_santner",
+    "legacyId": "mitchell_santner",
+    "name": "Mitchell Santner",
+    "ipl2025Team": "MI",
+    "role": "All-Rounder",
+    "base": 2.0
+  },
+  {
+    "id": "lockie_ferguson",
+    "legacyId": "lockie_ferguson",
+    "name": "Lockie Ferguson",
+    "ipl2025Team": "PBKS",
+    "role": "Bowler",
+    "base": 2.0
+  },
+  {
+    "id": "devdutt_padikkal",
+    "legacyId": "devdutt_padikkal",
+    "name": "Devdutt Padikkal",
+    "ipl2025Team": "RCB",
+    "role": "Batsman",
+    "base": 2.0
+  },
+  {
+    "id": "glenn_phillips",
+    "legacyId": "glenn_phillips",
+    "name": "Glenn Phillips",
+    "ipl2025Team": "GT",
+    "role": "Batsman",
+    "base": 2.0
+  },
+  {
+    "id": "r_sai_kishore",
+    "legacyId": "r_sai_kishore",
+    "name": "R. Sai Kishore",
+    "ipl2025Team": "GT",
+    "role": "Bowler",
+    "base": 0.75
+  },
+  {
+    "id": "fazalhaq_farooqi",
+    "legacyId": "fazalhaq_farooqi",
+    "name": "Fazalhaq Farooqi",
+    "ipl2025Team": "RR",
+    "role": "Bowler",
+    "base": 2.0
+  },
+  {
+    "id": "vaibhav_arora",
+    "legacyId": "vaibhav_arora",
+    "name": "Vaibhav Arora",
+    "ipl2025Team": "KKR",
+    "role": "Bowler",
+    "base": 0.3
+  },
+  {
+    "id": "vyshak_vijaykumar",
+    "legacyId": "vyshak_vijaykumar",
+    "name": "Vyshak Vijaykumar",
+    "ipl2025Team": "PBKS",
+    "role": "Bowler",
+    "base": 0.3
+  },
+  {
+    "id": "deepak_hooda",
+    "legacyId": "deepak_hooda",
+    "name": "Deepak Hooda",
+    "ipl2025Team": "CSK",
+    "role": "All-Rounder",
+    "base": 0.75
+  },
+  {
+    "id": "mahipal_lomror",
+    "legacyId": "mahipal_lomror",
+    "name": "Mahipal Lomror",
+    "ipl2025Team": "GT",
+    "role": "All-Rounder",
+    "base": 0.5
+  },
+  {
+    "id": "yash_thakur",
+    "legacyId": "yash_thakur",
+    "name": "Yash Thakur",
+    "ipl2025Team": "PBKS",
+    "role": "Bowler",
+    "base": 0.3
+  },
+  {
+    "id": "nuwan_thushara",
+    "legacyId": "nuwan_thushara",
+    "name": "Nuwan Thushara",
+    "ipl2025Team": "RCB",
+    "role": "Bowler",
+    "base": 0.75
+  },
+  {
+    "id": "jamie_overton",
+    "legacyId": "jamie_overton",
+    "name": "Jamie Overton",
+    "ipl2025Team": "CSK",
+    "role": "All-Rounder",
+    "base": 1.5
+  },
+  {
+    "id": "ajinkya_rahane",
+    "legacyId": "ajinkya_rahane",
+    "name": "Ajinkya Rahane",
+    "ipl2025Team": "KKR",
+    "role": "Batsman",
+    "base": 1.5
+  },
+  {
+    "id": "rovman_powell",
+    "legacyId": "rovman_powell",
+    "name": "Rovman Powell",
+    "ipl2025Team": "KKR",
+    "role": "Batsman",
+    "base": 1.5
+  },
+  {
+    "id": "harpreet_brar",
+    "legacyId": "harpreet_brar",
+    "name": "Harpreet Brar",
+    "ipl2025Team": "PBKS",
+    "role": "All-Rounder",
+    "base": 0.3
+  },
+  {
+    "id": "romario_shepherd",
+    "legacyId": "romario_shepherd",
+    "name": "Romario Shepherd",
+    "ipl2025Team": "RCB",
+    "role": "All-Rounder",
+    "base": 1.5
+  },
+  {
+    "id": "simarjeet_singh",
+    "legacyId": "simarjeet_singh",
+    "name": "Simarjeet Singh",
+    "ipl2025Team": "SRH",
+    "role": "Bowler",
+    "base": 0.3
+  },
+  {
+    "id": "kwena_maphaka",
+    "legacyId": "kwena_maphaka",
+    "name": "Kwena Maphaka",
+    "ipl2025Team": "RR",
+    "role": "Bowler",
+    "base": 0.75
+  },
+  {
+    "id": "gurnoor_singh_brar",
+    "legacyId": "gurnoor_singh_brar",
+    "name": "Gurnoor Singh Brar",
+    "ipl2025Team": "GT",
+    "role": "Bowler",
+    "base": 0.3
+  },
+  {
+    "id": "mohd_arshad_khan",
+    "legacyId": "mohd_arshad_khan",
+    "name": "Mohd. Arshad Khan",
+    "ipl2025Team": "GT",
+    "role": "All-Rounder",
+    "base": 0.3
+  },
+  {
+    "id": "aaron_hardie",
+    "legacyId": "aaron_hardie",
+    "name": "Aaron Hardie",
+    "ipl2025Team": "PBKS",
+    "role": "All-Rounder",
+    "base": 1.25
+  },
+  {
+    "id": "vijay_shankar",
+    "legacyId": "vijay_shankar",
+    "name": "Vijay Shankar",
+    "ipl2025Team": "CSK",
+    "role": "All-Rounder",
+    "base": 0.3
+  },
+  {
+    "id": "akash_madhwal",
+    "legacyId": "akash_madhwal",
+    "name": "Akash Madhwal",
+    "ipl2025Team": "RR",
+    "role": "Bowler",
+    "base": 0.3
+  },
+  {
+    "id": "eshan_malinga",
+    "legacyId": "eshan_malinga",
+    "name": "Eshan Malinga",
+    "ipl2025Team": "SRH",
+    "role": "Bowler",
+    "base": 0.3
+  },
+  {
+    "id": "vaibhav_suryavanshi",
+    "legacyId": "vaibhav_suryavanshi",
+    "name": "Vaibhav Suryavanshi",
+    "ipl2025Team": "RR",
+    "role": "Batsman",
+    "base": 0.3
+  },
+  {
+    "id": "ryan_rickelton",
+    "legacyId": "ryan_rickelton",
+    "name": "Ryan Rickelton",
+    "ipl2025Team": "MI",
+    "role": "Batsman",
+    "base": 1.0
+  },
+  {
+    "id": "lungi_ngidi",
+    "legacyId": "lungisani_ngidi",
+    "name": "Lungi Ngidi",
+    "ipl2025Team": "RCB",
+    "role": "Bowler",
+    "base": 1.0
+  },
+  {
+    "id": "brydon_carse",
+    "legacyId": "brydon_carse",
+    "name": "Brydon Carse",
+    "ipl2025Team": "SRH",
+    "role": "All-Rounder",
+    "base": 1.0
+  },
+  {
+    "id": "jaydev_unadkat",
+    "legacyId": "jaydev_unadkat",
+    "name": "Jaydev Unadkat",
+    "ipl2025Team": "SRH",
+    "role": "Bowler",
+    "base": 1.0
+  },
+  {
+    "id": "sameer_rizvi",
+    "legacyId": "sameer_rizvi",
+    "name": "Sameer Rizvi",
+    "ipl2025Team": "DC",
+    "role": "Batsman",
+    "base": 0.3
+  },
+  {
+    "id": "vishnu_vinod",
+    "legacyId": "vishnu_vinod",
+    "name": "Vishnu Vinod",
+    "ipl2025Team": "PBKS",
+    "role": "Batsman",
+    "base": 0.3
+  },
+  {
+    "id": "xavier_bartlett",
+    "legacyId": "xavier_bartlett",
+    "name": "Xavier Bartlett",
+    "ipl2025Team": "PBKS",
+    "role": "Bowler",
+    "base": 0.75
+  },
+  {
+    "id": "kuldeep_sen",
+    "legacyId": "kuldeep_sen",
+    "name": "Kuldeep Sen",
+    "ipl2025Team": "PBKS",
+    "role": "Bowler",
+    "base": 0.75
+  },
+  {
+    "id": "shubham_dubey",
+    "legacyId": "shubham_dubey",
+    "name": "Shubham Dubey",
+    "ipl2025Team": "RR",
+    "role": "Batsman",
+    "base": 0.3
+  },
+  {
+    "id": "donovan_ferreira",
+    "legacyId": "donovan_ferreira",
+    "name": "Donovan Ferreira",
+    "ipl2025Team": "DC",
+    "role": "Batsman",
+    "base": 0.75
+  },
+  {
+    "id": "dushmantha_chameera",
+    "legacyId": "dushmantha_chameera",
+    "name": "Dushmantha Chameera",
+    "ipl2025Team": "DC",
+    "role": "Bowler",
+    "base": 0.75
+  },
+  {
+    "id": "karim_janat",
+    "legacyId": "karim_janat",
+    "name": "Karim Janat",
+    "ipl2025Team": "GT",
+    "role": "All-Rounder",
+    "base": 0.75
+  },
+  {
+    "id": "jayant_yadav",
+    "legacyId": "jayant_yadav",
+    "name": "Jayant Yadav",
+    "ipl2025Team": "GT",
+    "role": "All-Rounder",
+    "base": 0.75
+  },
+  {
+    "id": "ishant_sharma",
+    "legacyId": "ishant_sharma",
+    "name": "Ishant Sharma",
+    "ipl2025Team": "GT",
+    "role": "Bowler",
+    "base": 0.75
+  },
+  {
+    "id": "umran_malik",
+    "legacyId": "umran_malik",
+    "name": "Umran Malik",
+    "ipl2025Team": "KKR",
+    "role": "Bowler",
+    "base": 0.75
+  },
+  {
+    "id": "manish_pandey",
+    "legacyId": "manish_pandey",
+    "name": "Manish Pandey",
+    "ipl2025Team": "KKR",
+    "role": "Batsman",
+    "base": 0.75
+  },
+  {
+    "id": "matthew_breetzke",
+    "legacyId": "matthew_breetzke",
+    "name": "Matthew Breetzke",
+    "ipl2025Team": "LSG",
+    "role": "Batsman",
+    "base": 0.75
+  },
+  {
+    "id": "shamar_joseph",
+    "legacyId": "shamar_joseph",
+    "name": "Shamar Joseph",
+    "ipl2025Team": "LSG",
+    "role": "Bowler",
+    "base": 0.75
+  },
+  {
+    "id": "m_siddharth",
+    "legacyId": "m_siddharth",
+    "name": "M. Siddharth",
+    "ipl2025Team": "LSG",
+    "role": "Bowler",
+    "base": 0.3
+  },
+  {
+    "id": "lizaad_williams",
+    "legacyId": "lizaad_williams",
+    "name": "Lizaad Williams",
+    "ipl2025Team": "MI",
+    "role": "Bowler",
+    "base": 0.75
+  },
+  {
+    "id": "reece_topley",
+    "legacyId": "reece_topley",
+    "name": "Reece Topley",
+    "ipl2025Team": "MI",
+    "role": "Bowler",
+    "base": 0.75
+  },
+  {
+    "id": "kamindu_mendis",
+    "legacyId": "kamindu_mendis",
+    "name": "Kamindu Mendis",
+    "ipl2025Team": "SRH",
+    "role": "All-Rounder",
+    "base": 0.75
+  },
+  {
+    "id": "kumar_kushagra",
+    "legacyId": "kumar_kushagra",
+    "name": "Kumar Kushagra",
+    "ipl2025Team": "GT",
+    "role": "Batsman",
+    "base": 0.3
+  },
+  {
+    "id": "robin_minz",
+    "legacyId": "robin_minz",
+    "name": "Robin Minz",
+    "ipl2025Team": "MI",
+    "role": "Batsman",
+    "base": 0.3
+  },
+  {
+    "id": "vansh_bedi",
+    "legacyId": "vansh_bedi",
+    "name": "Vansh Bedi",
+    "ipl2025Team": "CSK",
+    "role": "Batsman",
+    "base": 0.3
+  },
+  {
+    "id": "vipraj_nigam",
+    "legacyId": "vipraj_nigam",
+    "name": "Vipraj Nigam",
+    "ipl2025Team": "DC",
+    "role": "All-Rounder",
+    "base": 0.3
+  },
+  {
+    "id": "karun_nair",
+    "legacyId": "karun_nair",
+    "name": "Karun Nair",
+    "ipl2025Team": "DC",
+    "role": "Batsman",
+    "base": 0.3
+  },
+  {
+    "id": "karn_sharma",
+    "legacyId": "karn_sharma",
+    "name": "Karn Sharma",
+    "ipl2025Team": "MI",
+    "role": "Bowler",
+    "base": 0.5
+  },
+  {
+    "id": "swapnil_singh",
+    "legacyId": "swapnil_singh",
+    "name": "Swapnil Singh",
+    "ipl2025Team": "RCB",
+    "role": "All-Rounder",
+    "base": 0.3
+  },
+  {
+    "id": "madhav_tiwari",
+    "legacyId": "madhav_tiwari",
+    "name": "Madhav Tiwari",
+    "ipl2025Team": "DC",
+    "role": "All-Rounder",
+    "base": 0.3
+  },
+  {
+    "id": "anukul_roy",
+    "legacyId": "anukul_roy",
+    "name": "Anukul Roy",
+    "ipl2025Team": "KKR",
+    "role": "All-Rounder",
+    "base": 0.3
+  },
+  {
+    "id": "zeeshan_ansari",
+    "legacyId": "zeeshan_ansari",
+    "name": "Zeeshan Ansari",
+    "ipl2025Team": "SRH",
+    "role": "Bowler",
+    "base": 0.3
+  },
+  {
+    "id": "yudhvir_singh_charak",
+    "legacyId": "yudhvir_charak",
+    "name": "Yudhvir Singh Charak",
+    "ipl2025Team": "RR",
+    "role": "All-Rounder",
+    "base": 0.3
+  },
+  {
+    "id": "andre_siddarth",
+    "legacyId": "andre_siddarth",
+    "name": "Andre Siddarth",
+    "ipl2025Team": "CSK",
+    "role": "Batsman",
+    "base": 0.3
+  },
+  {
+    "id": "shreyas_gopal",
+    "legacyId": "shreyas_gopal",
+    "name": "Shreyas Gopal",
+    "ipl2025Team": "CSK",
+    "role": "Bowler",
+    "base": 0.3
+  },
+  {
+    "id": "ramakrishna_ghosh",
+    "legacyId": "ramakrishna_ghosh",
+    "name": "Ramakrishna Ghosh",
+    "ipl2025Team": "CSK",
+    "role": "All-Rounder",
+    "base": 0.3
+  },
+  {
+    "id": "kamlesh_nagarkoti",
+    "legacyId": "kamlesh_nagarkoti",
+    "name": "Kamlesh Nagarkoti",
+    "ipl2025Team": "CSK",
+    "role": "Bowler",
+    "base": 0.3
+  },
+  {
+    "id": "mukesh_choudhary",
+    "legacyId": "mukesh_choudhary",
+    "name": "Mukesh Choudhary",
+    "ipl2025Team": "CSK",
+    "role": "Bowler",
+    "base": 0.3
+  },
+  {
+    "id": "shaik_rasheed",
+    "legacyId": "shaik_rasheed",
+    "name": "Shaik Rasheed",
+    "ipl2025Team": "CSK",
+    "role": "Batsman",
+    "base": 0.3
+  },
+  {
+    "id": "tripurana_vijay",
+    "legacyId": "tripurana_vijay",
+    "name": "Tripurana Vijay",
+    "ipl2025Team": "DC",
+    "role": "All-Rounder",
+    "base": 0.3
+  },
+  {
+    "id": "manvanth_kumar_l",
+    "legacyId": "manvanth_kumar_l",
+    "name": "Manvanth Kumar L",
+    "ipl2025Team": "DC",
+    "role": "All-Rounder",
+    "base": 0.3
+  },
+  {
+    "id": "ajay_mandal",
+    "legacyId": "ajay_mandal",
+    "name": "Ajay Mandal",
+    "ipl2025Team": "DC",
+    "role": "All-Rounder",
+    "base": 0.3
+  },
+  {
+    "id": "darshan_nalkande",
+    "legacyId": "darshan_nalkande",
+    "name": "Darshan Nalkande",
+    "ipl2025Team": "DC",
+    "role": "All-Rounder",
+    "base": 0.3
+  },
+  {
+    "id": "pravin_dubey",
+    "legacyId": "pravin_dubey",
+    "name": "Pravin Dubey",
+    "ipl2025Team": "PBKS",
+    "role": "Bowler",
+    "base": 0.3
+  },
+  {
+    "id": "pyla_avinash",
+    "legacyId": "pyla_avinash",
+    "name": "Pyla Avinash",
+    "ipl2025Team": "PBKS",
+    "role": "Batsman",
+    "base": 0.3
+  },
+  {
+    "id": "suryansh_shedge",
+    "legacyId": "suryansh_shedge",
+    "name": "Suryansh Shedge",
+    "ipl2025Team": "PBKS",
+    "role": "All-Rounder",
+    "base": 0.3
+  },
+  {
+    "id": "musheer_khan",
+    "legacyId": "musheer_khan",
+    "name": "Musheer Khan",
+    "ipl2025Team": "PBKS",
+    "role": "All-Rounder",
+    "base": 0.3
+  },
+  {
+    "id": "harnoor_pannu",
+    "legacyId": "harnoor_pannu",
+    "name": "Harnoor Pannu",
+    "ipl2025Team": "PBKS",
+    "role": "Batsman",
+    "base": 0.3
+  },
+  {
+    "id": "kulwant_khejroliya",
+    "legacyId": "kulwant_khejroliya",
+    "name": "Kulwant Khejroliya",
+    "ipl2025Team": "GT",
+    "role": "Bowler",
+    "base": 0.3
+  },
+  {
+    "id": "manav_suthar",
+    "legacyId": "manav_suthar",
+    "name": "Manav Suthar",
+    "ipl2025Team": "GT",
+    "role": "Bowler",
+    "base": 0.3
+  },
+  {
+    "id": "anuj_rawat",
+    "legacyId": "anuj_rawat",
+    "name": "Anuj Rawat",
+    "ipl2025Team": "GT",
+    "role": "Batsman",
+    "base": 0.3
+  },
+  {
+    "id": "nishant_sindhu",
+    "legacyId": "nishant_sindhu",
+    "name": "Nishant Sindhu",
+    "ipl2025Team": "GT",
+    "role": "All-Rounder",
+    "base": 0.3
+  },
+  {
+    "id": "luvnith_sisodia",
+    "legacyId": "luvnith_sisodia",
+    "name": "Luvnith Sisodia",
+    "ipl2025Team": "KKR",
+    "role": "Batsman",
+    "base": 0.3
+  },
+  {
+    "id": "mayank_markande",
+    "legacyId": "mayank_markande",
+    "name": "Mayank Markande",
+    "ipl2025Team": "KKR",
+    "role": "Bowler",
+    "base": 0.3
+  },
+  {
+    "id": "arshin_kulkarni",
+    "legacyId": "arshin_kulkarni",
+    "name": "Arshin Kulkarni",
+    "ipl2025Team": "LSG",
+    "role": "All-Rounder",
+    "base": 0.3
+  },
+  {
+    "id": "rajvardhan_hangargekar",
+    "legacyId": "rajvardhan_hangargekar",
+    "name": "Rajvardhan Hangargekar",
+    "ipl2025Team": "LSG",
+    "role": "All-Rounder",
+    "base": 0.3
+  },
+  {
+    "id": "yuvraj_chaudhary",
+    "legacyId": "yuvraj_chaudhary",
+    "name": "Yuvraj Chaudhary",
+    "ipl2025Team": "LSG",
+    "role": "All-Rounder",
+    "base": 0.3
+  },
+  {
+    "id": "prince_yadav",
+    "legacyId": "prince_yadav",
+    "name": "Prince Yadav",
+    "ipl2025Team": "LSG",
+    "role": "Bowler",
+    "base": 0.3
+  },
+  {
+    "id": "akash_singh",
+    "legacyId": "akash_singh",
+    "name": "Akash Singh",
+    "ipl2025Team": "LSG",
+    "role": "Bowler",
+    "base": 0.3
+  },
+  {
+    "id": "digvesh_singh",
+    "legacyId": "digvesh_singh",
+    "name": "Digvesh Singh",
+    "ipl2025Team": "LSG",
+    "role": "Bowler",
+    "base": 0.3
+  },
+  {
+    "id": "himmat_singh",
+    "legacyId": "himmat_singh",
+    "name": "Himmat Singh",
+    "ipl2025Team": "LSG",
+    "role": "Batsman",
+    "base": 0.3
+  },
+  {
+    "id": "aryan_juyal",
+    "legacyId": "aryan_juyal",
+    "name": "Aryan Juyal",
+    "ipl2025Team": "LSG",
+    "role": "Batsman",
+    "base": 0.3
+  },
+  {
+    "id": "vignesh_puthur",
+    "legacyId": "vignesh_puthur",
+    "name": "Vignesh Puthur",
+    "ipl2025Team": "MI",
+    "role": "Bowler",
+    "base": 0.3
+  },
+  {
+    "id": "arjun_tendulkar",
+    "legacyId": "arjun_tendulkar",
+    "name": "Arjun Tendulkar",
+    "ipl2025Team": "MI",
+    "role": "All-Rounder",
+    "base": 0.3
+  },
+  {
+    "id": "bevan_john_jacobs",
+    "legacyId": "bevan_john_jacobs",
+    "name": "Bevan John Jacobs",
+    "ipl2025Team": "MI",
+    "role": "Batsman",
+    "base": 0.3
+  },
+  {
+    "id": "venkata_satyanarayana_penmetsa",
+    "legacyId": "venkata_satyanarayana_penmetsa",
+    "name": "Venkata Satyanarayana Penmetsa",
+    "ipl2025Team": "MI",
+    "role": "Bowler",
+    "base": 0.3
+  },
+  {
+    "id": "raj_angad_bawa",
+    "legacyId": "raj_angad_bawa",
+    "name": "Raj Angad Bawa",
+    "ipl2025Team": "MI",
+    "role": "All-Rounder",
+    "base": 0.3
+  },
+  {
+    "id": "shrijith_krishnan",
+    "legacyId": "shrijith_krishnan",
+    "name": "Shrijith Krishnan",
+    "ipl2025Team": "MI",
+    "role": "Batsman",
+    "base": 0.3
+  },
+  {
+    "id": "ashwani_kumar",
+    "legacyId": "ashwani_kumar",
+    "name": "Ashwani Kumar",
+    "ipl2025Team": "MI",
+    "role": "Bowler",
+    "base": 0.3
+  },
+  {
+    "id": "mohit_rathee",
+    "legacyId": "mohit_rathee",
+    "name": "Mohit Rathee",
+    "ipl2025Team": "RCB",
+    "role": "All-Rounder",
+    "base": 0.3
+  },
+  {
+    "id": "abhinandan_singh",
+    "legacyId": "abhinandan_singh",
+    "name": "Abhinandan Singh",
+    "ipl2025Team": "RCB",
+    "role": "Bowler",
+    "base": 0.3
+  },
+  {
+    "id": "swastik_chhikara",
+    "legacyId": "swastik_chhikara",
+    "name": "Swastik Chhikara",
+    "ipl2025Team": "RCB",
+    "role": "Batsman",
+    "base": 0.3
+  },
+  {
+    "id": "manoj_bhandage",
+    "legacyId": "manoj_bhandage",
+    "name": "Manoj Bhandage",
+    "ipl2025Team": "RCB",
+    "role": "All-Rounder",
+    "base": 0.3
+  },
+  {
+    "id": "sachin_baby",
+    "legacyId": "sachin_baby",
+    "name": "Sachin Baby",
+    "ipl2025Team": "SRH",
+    "role": "Batsman",
+    "base": 0.3
+  },
+  {
+    "id": "aniket_verma",
+    "legacyId": "aniket_verma",
+    "name": "Aniket Verma",
+    "ipl2025Team": "SRH",
+    "role": "Batsman",
+    "base": 0.3
+  },
+  {
+    "id": "atharva_taide",
+    "legacyId": "atharva_taide",
+    "name": "Atharva Taide",
+    "ipl2025Team": "SRH",
+    "role": "Batsman",
+    "base": 0.3
+  },
+  {
+    "id": "ashok_sharma",
+    "legacyId": "ashok_sharma",
+    "name": "Ashok Sharma",
+    "ipl2025Team": "RR",
+    "role": "Bowler",
+    "base": 0.3
+  },
+  {
+    "id": "kunal_rathore",
+    "legacyId": "kunal_rathore",
+    "name": "Kunal Rathore",
+    "ipl2025Team": "RR",
+    "role": "Batsman",
+    "base": 0.3
+  },
+  {
+    "id": "kumar_kartikeya_singh",
+    "legacyId": "kumar_kartikeya_singh",
+    "name": "Kumar Kartikeya Singh",
+    "ipl2025Team": "RR",
+    "role": "Bowler",
+    "base": 0.3
+  }
+];
+
+    const PLAYER_BY_ID = Object.fromEntries(PLAYERS_POOL.map(p => [p.id, p]));
+
+    // Runtime map for any locally loaded PNG/WebP/JPG player photos via "Load Photos"
+    const LOCAL_UPLOADED_PHOTOS = {};
+
+    function normalizeKey(str) {
+      return str.toLowerCase().replace(/[^a-z0-9]/g, "");
+    }
+
+    function handleLocalPlayerFolderUpload(event) {
+      const files = Array.from(event.target.files || []);
+      let matchedCount = 0;
+      files.forEach(file => {
+        if (!file.type.startsWith("image/") && !/\.(png|jpg|jpeg|webp)$/i.test(file.name)) return;
+        const baseName = file.name.replace(/\.[^.]+$/, "");
+        const key = normalizeKey(baseName);
+        if (key) {
+          LOCAL_UPLOADED_PHOTOS[key] = URL.createObjectURL(file);
+          matchedCount++;
+        }
+      });
+
+      if (matchedCount > 0) {
+        const labelText = `${matchedCount} Photos Loaded`;
+        const l1 = document.getElementById('folder-upload-label');
+        const l2 = document.getElementById('dir-upload-label');
+        if (l1) l1.textContent = labelText;
+        if (l2) l2.textContent = labelText;
+
+        const currentPlayer = PLAYERS_POOL[state.currentPlayerIndex];
+        if (currentPlayer) {
+          applyPlayerImage(document.getElementById('current-player-img'), currentPlayer);
+          renderUpNextStrip(state.currentPlayerIndex);
+        }
+        renderSortedPlayersView();
+        renderAllTeamsView();
+      }
+    }
+
+    function handleTeamLogoError(imgEl, teamCode) {
+      const team = TEAM_BY_CODE[teamCode];
+      if (!team) return;
+      if (team.fallbackLogo && imgEl.src !== team.fallbackLogo && imgEl.dataset.triedFallback !== "1") {
+        imgEl.dataset.triedFallback = "1";
+        imgEl.src = team.fallbackLogo;
+      } else {
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+          <circle cx="60" cy="60" r="54" fill="${team.color}" stroke="rgba(255,255,255,0.25)" stroke-width="3"/>
+          <text x="60" y="68" text-anchor="middle" fill="#FFFFFF" font-family="-apple-system,sans-serif" font-size="28" font-weight="800">${team.code}</text>
+        </svg>`;
+        imgEl.src = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+      }
+    }
+
+    function buildPlayerFallbackSVG(player) {
+      const team = TEAM_BY_CODE[player.ipl2025Team] || { color: "#0A84FF" };
+      const initials = player.name
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map(part => part[0].toUpperCase())
+        .join("");
+      const roleShort = player.role === "All-Rounder" ? "ALL-ROUNDER" : player.role.toUpperCase();
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="440" viewBox="0 0 360 440">
+        <defs>
+          <linearGradient id="jersey" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${team.color}"/>
+            <stop offset="100%" stop-color="#141720"/>
+          </linearGradient>
+        </defs>
+        <circle cx="180" cy="134" r="54" fill="#232834" stroke="rgba(255,255,255,0.14)" stroke-width="2"/>
+        <path d="M78 395 C78 288, 120 234, 180 234 C240 234, 282 288, 282 395 Z" fill="url(#jersey)" stroke="rgba(255,255,255,0.16)" stroke-width="2"/>
+        <text x="180" y="149" text-anchor="middle" fill="#F5F5F7" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="36" font-weight="700">${initials}</text>
+        <rect x="108" y="294" width="144" height="28" rx="14" fill="rgba(9,10,13,0.65)" stroke="rgba(255,255,255,0.14)"/>
+        <text x="180" y="313" text-anchor="middle" fill="#F5F5F7" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="12" font-weight="600" letter-spacing="1.2">${player.ipl2025Team} • ${roleShort}</text>
+      </svg>`;
+      return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+    }
+
+    /**
+     * Resolves player portrait from:
+     * 1. Local uploaded folder blob URL (if user clicked "Load Photos")
+     * 2. players/<snake_case>.png  (e.g. players/rishabh_pant.png)
+     * 3. players/<Title_Case>.png  (e.g. players/Rishabh_Pant.png)
+     * 4. players/<Exact Name>.png  (e.g. players/Rishabh Pant.png)
+     * 5. players/<compact>.png     (e.g. players/rishabhpant.png)
+     * 6. players/<legacyId>.png    (e.g. players/lungisani_ngidi.png)
+     * 7. Bespoke jersey silhouette SVG fallback
+     */
+    function getPlayerImageCandidates(player) {
+      const compactKey = normalizeKey(player.name);
+      const localUrl = LOCAL_UPLOADED_PHOTOS[compactKey] || (player.legacyId ? LOCAL_UPLOADED_PHOTOS[normalizeKey(player.legacyId)] : null);
+      if (localUrl) return [localUrl];
+
+      const titleSnake = player.name
+        .trim()
+        .split(/\s+/)
+        .map(w => w.charAt(0).toUpperCase() + w.slice(1))
+        .join("_");
+
+      const candidates = [
+        `players/${player.id}.png`,
+        `players/${encodeURIComponent(titleSnake)}.png`,
+        `players/${encodeURIComponent(player.name)}.png`,
+        `players/${compactKey}.png`,
+        player.legacyId ? `players/${player.legacyId}.png` : null
+      ].filter(Boolean);
+
+      return [...new Set(candidates)];
+    }
+
+    function handlePlayerImgError(imgEl, playerId) {
+      const player = PLAYER_BY_ID[playerId];
+      if (!player) return;
+      const candidates = getPlayerImageCandidates(player);
+      const attempt = Number(imgEl.dataset.attempt || "0") + 1;
+      if (attempt < candidates.length) {
+        imgEl.dataset.attempt = String(attempt);
+        imgEl.src = candidates[attempt];
+      } else if (imgEl.dataset.fallbackDone !== "1") {
+        imgEl.dataset.fallbackDone = "1";
+        imgEl.src = buildPlayerFallbackSVG(player);
+      }
+    }
+
+    function applyPlayerImage(imgEl, player) {
+      const candidates = getPlayerImageCandidates(player);
+      imgEl.dataset.attempt = "0";
+      imgEl.dataset.fallbackDone = "0";
+      imgEl.alt = player.name;
+      imgEl.onerror = () => handlePlayerImgError(imgEl, player.id);
+      imgEl.src = candidates[0];
+    }
+
+    /**
+     * Updates the full-screen background with the 2026 logo and subtle brand aura
+     * of whichever IPL team currently holds the highest bid.
+     */
+    function updateHighestBidderBackground(teamCode) {
+      const auraEl = document.getElementById('team-aura-backdrop');
+      const bgLogoEl = document.getElementById('bg-highest-bidder-logo');
+
+      if (!teamCode || !TEAM_BY_CODE[teamCode]) {
+        auraEl.style.background = 'radial-gradient(circle at 50% 24%, rgba(10, 132, 255, 0.10), transparent 65%)';
+        bgLogoEl.classList.remove('active-bidder', 'team-logo-switch');
+        bgLogoEl.removeAttribute('src');
+        return;
+      }
+
+      const team = TEAM_BY_CODE[teamCode];
+      auraEl.style.background = `radial-gradient(circle at 50% 28%, ${team.color}33 0%, ${team.color}12 38%, transparent 72%)`;
+
+      bgLogoEl.onerror = () => handleTeamLogoError(bgLogoEl, team.code);
+      if (bgLogoEl.dataset.currentTeam !== team.code) {
+        bgLogoEl.dataset.currentTeam = team.code;
+        bgLogoEl.dataset.triedFallback = "0";
+        bgLogoEl.src = team.logo;
+        bgLogoEl.classList.remove('team-logo-switch');
+        void bgLogoEl.offsetWidth;
+        bgLogoEl.classList.add('active-bidder', 'team-logo-switch');
+      } else {
+        bgLogoEl.classList.add('active-bidder');
+      }
+    }
+
+    function dismissEntrySplash() {
+      const splash = document.getElementById('ipl-entry-splash');
+      if (splash && !splash.classList.contains('splash-exit')) {
+        splash.classList.add('splash-exit');
+        setTimeout(() => splash.remove(), 600);
+      }
+    }
+
+    function formatRupees(crVal) {
+      if (crVal < 1) {
+        return `₹${Math.round(crVal * 100)} Lakh`;
+      }
+      return `₹${crVal.toFixed(2)} Cr`;
+    }
+
+    let state = {
+      roomId: "IPL-739X",
+      userName: "Host",
+      userTeam: "MI",
+      startingPurse: 120,
+      bidDuration: 10,
+      timeLeft: 10,
+      isPaused: false,
+      isHammerPhase: false,
+      currentPlayerIndex: 0,
+      currentBid: 2.0,
+      highestBidderTeam: null,
+      passedTeams: new Set(),
+      teamsData: {},
+      soldHistory: [],
+      roleFilter: "All",
+      directoryMode: "sold",
+      timerInterval: null,
+      aiTimeout: null,
+      channel: null
+    };
+
+    function initTeamSelectors() {
+      const renderGrid = (containerId, selectedCode, onSelectFnName) => {
+        const container = document.getElementById(containerId);
+        container.innerHTML = IPL_TEAMS.map(t => {
+          const active = t.code === selectedCode;
+          return `
+            <button type="button" onclick="${onSelectFnName}('${t.code}')"
+              class="rounded-2xl p-2.5 flex flex-col items-center justify-center gap-1.5 border transition-all ${active ? 'bg-[#1E222B] border-white/40 scale-[1.03]' : 'bg-[#111318] border-white/[0.06] opacity-70 hover:opacity-100'}">
+              <img src="${t.logo}" alt="${t.code}" onerror="handleTeamLogoError(this, '${t.code}')" class="w-9 h-9 object-contain" />
+              <span class="text-[10px] font-semibold tracking-wide text-[#F5F5F7]">${t.code}</span>
+            </button>
+          `;
+        }).join('');
+      };
+      renderGrid('host-team-grid', state.userTeam, 'selectHostTeam');
+      renderGrid('join-team-grid', state.userTeam, 'selectJoinTeam');
+    }
+
+    function selectHostTeam(code) { state.userTeam = code; initTeamSelectors(); }
+    function selectJoinTeam(code) { state.userTeam = code; initTeamSelectors(); }
+
+    function toggleListbox(menuId) {
+      const menu = document.getElementById(menuId);
+      const isHidden = menu.classList.contains('hidden');
+      document.querySelectorAll('.material-listbox-menu').forEach(m => m.classList.add('hidden'));
+      if (isHidden) menu.classList.remove('hidden');
+    }
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.material-listbox')) {
+        document.querySelectorAll('.material-listbox-menu').forEach(m => m.classList.add('hidden'));
+      }
+    });
+
+    function selectPurse(val, label) {
+      state.startingPurse = val;
+      document.getElementById('purse-selected-label').textContent = label;
+      document.querySelectorAll('#purse-menu .material-listbox-option').forEach(opt => {
+        const match = Number(opt.dataset.val) === val;
+        opt.classList.toggle('selected', match);
+        opt.querySelector('span:last-child').classList.toggle('opacity-0', !match);
+      });
+      document.getElementById('purse-menu').classList.add('hidden');
+    }
+
+    function selectTimer(val, label) {
+      state.bidDuration = val;
+      document.getElementById('timer-selected-label').textContent = label;
+      document.querySelectorAll('#timer-menu .material-listbox-option').forEach(opt => {
+        const match = Number(opt.dataset.val) === val;
+        opt.classList.toggle('selected', match);
+        opt.querySelector('span:last-child').classList.toggle('opacity-0', !match);
+      });
+      document.getElementById('timer-menu').classList.add('hidden');
+    }
+
+    function navigateTo(viewId) {
+      ['view-home', 'view-setup', 'view-join', 'view-lobby', 'view-auction', 'view-teams', 'view-sorted'].forEach(id => {
+        const el = document.getElementById(id);
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      });
+      const target = document.getElementById(viewId);
+      target.classList.remove('hidden');
+      target.classList.add('flex');
+
+      const showDock = ['view-auction', 'view-teams', 'view-sorted', 'view-lobby'].includes(viewId) && state.timerInterval !== null;
+      document.getElementById('bottom-dock').classList.toggle('hidden', !showDock);
+
+      if (viewId !== 'view-auction') {
+        updateHighestBidderBackground(null);
+      } else {
+        updateHighestBidderBackground(state.highestBidderTeam);
+      }
+    }
+
+    function switchAuctionTab(viewId) {
+      navigateTo(viewId);
+      document.getElementById('bottom-dock').classList.remove('hidden');
+      document.querySelectorAll('.dock-item').forEach(btn => btn.classList.remove('active'));
+      const activeDock = document.getElementById('dock-' + viewId);
+      if (activeDock) activeDock.classList.add('active');
+
+      if (viewId === 'view-teams') renderAllTeamsView();
+      if (viewId === 'view-sorted') renderSortedPlayersView();
+    }
+
+    function setupBroadcastSync(roomId) {
+      if (state.channel) state.channel.close();
+      if ('BroadcastChannel' in window) {
+        state.channel = new BroadcastChannel('ipl_auction_' + roomId);
+        state.channel.onmessage = (ev) => {
+          const msg = ev.data;
+          if (msg.type === 'BID') {
+            applyIncomingBid(msg.teamCode, msg.amount, msg.bidderName);
+          } else if (msg.type === 'PAUSE') {
+            setPauseState(msg.isPaused);
+          }
+        };
+      }
+    }
+
+    function initializeTeamsData() {
+      state.teamsData = {};
+      IPL_TEAMS.forEach(t => {
+        state.teamsData[t.code] = {
+          ...t,
+          owner: t.code === state.userTeam ? `${state.userName} (You)` : `${t.code} Manager`,
+          purse: state.startingPurse,
+          players: []
+        };
+      });
+    }
+
+    function createRoomLobby() {
+      const nameVal = document.getElementById('host-name-input').value.trim();
+      state.userName = nameVal || "Host";
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let code = "IPL-";
+      for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      state.roomId = code;
+
+      initializeTeamsData();
+      setupBroadcastSync(state.roomId);
+      renderLobby();
+      navigateTo('view-lobby');
+    }
+
+    function joinExistingRoom() {
+      const nameVal = document.getElementById('join-name-input').value.trim();
+      const roomVal = document.getElementById('join-room-input').value.trim().toUpperCase();
+      state.userName = nameVal || "Player";
+      state.roomId = roomVal || "IPL-739X";
+
+      initializeTeamsData();
+      setupBroadcastSync(state.roomId);
+      renderLobby();
+      navigateTo('view-lobby');
+    }
+
+    function renderLobby() {
+      document.getElementById('display-room-id').textContent = state.roomId;
+      document.getElementById('lobby-purse-badge').textContent = `Purse: ₹${state.startingPurse} Cr`;
+      document.getElementById('lobby-timer-badge').textContent = `Timer: ${state.bidDuration}s`;
+
+      const list = document.getElementById('lobby-participants-list');
+      list.innerHTML = IPL_TEAMS.map(t => {
+        const isUser = t.code === state.userTeam;
+        return `
+          <div class="surface-card rounded-xl px-4 py-2.5 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <img src="${t.logo}" alt="${t.code}" onerror="handleTeamLogoError(this, '${t.code}')" class="w-8 h-8 object-contain" />
+              <div>
+                <div class="text-sm font-semibold">${t.name}</div>
+                <div class="text-[11px] text-[#8E929F]">${isUser ? state.userName + ' (You)' : 'Connected Franchise'}</div>
+              </div>
+            </div>
+            <span class="text-[11px] font-semibold tracking-wider ${isUser ? 'text-[#30D158]' : 'text-[#8E929F]'}">${isUser ? 'HOST' : 'READY'}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function copyRoomLink() {
+      const shareUrl = `${window.location.origin}${window.location.pathname}?room=${state.roomId}`;
+      navigator.clipboard?.writeText(`Join my IPL Auction Room (${state.roomId}): ${shareUrl}`);
+      const btnText = document.getElementById('copy-btn-text');
+      btnText.textContent = `Copied ${state.roomId}`;
+      setTimeout(() => btnText.textContent = "Copy Invite Link", 2000);
+    }
+
+    function startAuction() {
+      state.currentPlayerIndex = 0;
+      state.soldHistory = [];
+      loadPlayerOntoStage(0);
+      switchAuctionTab('view-auction');
+    }
+
+    function renderUpNextStrip(currentIndex) {
+      const strip = document.getElementById('up-next-strip');
+      const upcoming = PLAYERS_POOL.slice(currentIndex + 1, currentIndex + 4);
+      if (upcoming.length === 0) {
+        strip.innerHTML = `<div class="col-span-3 surface-card rounded-xl p-3 text-center text-xs text-[#8E929F]">Final player of the 182-player pool</div>`;
+        return;
+      }
+      strip.innerHTML = upcoming.map(p => `
+        <div class="surface-card rounded-xl p-2.5 flex items-center gap-2.5">
+          <img src="players/${p.id}.png" alt="${p.name}" data-attempt="0" onerror="handlePlayerImgError(this, '${p.id}')" class="w-9 h-11 object-contain shrink-0" />
+          <div class="min-w-0">
+            <div class="text-xs font-semibold text-[#F5F5F7] truncate">${p.name}</div>
+            <div class="text-[10px] text-[#8E929F] truncate tabular-nums">${formatRupees(p.base)}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function loadPlayerOntoStage(index) {
+      if (index >= PLAYERS_POOL.length) {
+        switchAuctionTab('view-sorted');
+        return;
+      }
+      const p = PLAYERS_POOL[index];
+      state.currentPlayerIndex = index;
+      state.currentBid = p.base;
+      state.highestBidderTeam = null;
+      state.passedTeams = new Set();
+      state.timeLeft = state.bidDuration;
+      state.isHammerPhase = false;
+
+      updateHighestBidderBackground(null);
+      document.getElementById('auction-room-pill').textContent = state.roomId;
+      document.getElementById('auction-set-pill').textContent = `${index + 1} / ${PLAYERS_POOL.length}`;
+
+      const stageImg = document.getElementById('current-player-img');
+      applyPlayerImage(stageImg, p);
+
+      document.getElementById('current-player-name').textContent = p.name;
+      document.getElementById('current-player-role').textContent = p.role.toUpperCase();
+      document.getElementById('current-player-base').textContent = formatRupees(p.base).toUpperCase();
+
+      renderUpNextStrip(index);
+      updateBidUI();
+      startCountdownTimer();
+      scheduleSimulatedOpponentBid();
+    }
+
+    function updateBidUI() {
+      const userTeamObj = state.teamsData[state.userTeam];
+      document.getElementById('current-bid-amount').textContent = formatRupees(state.currentBid).toUpperCase();
+
+      const miniLogo = document.getElementById('leading-team-mini-logo');
+      if (state.highestBidderTeam) {
+        const leader = state.teamsData[state.highestBidderTeam];
+        miniLogo.onerror = () => handleTeamLogoError(miniLogo, leader.code);
+        miniLogo.src = leader.logo;
+        miniLogo.classList.remove('hidden');
+        document.getElementById('current-bidder-label').textContent = `${leader.name} (${leader.code})`;
+        document.getElementById('current-bidder-label').style.color = "#F5F5F7";
+      } else {
+        miniLogo.classList.add('hidden');
+        document.getElementById('current-bidder-label').textContent = "Opening Base Price";
+        document.getElementById('current-bidder-label').style.color = "#8E929F";
+      }
+
+      const userMiniLogo = document.getElementById('user-team-mini-logo');
+      userMiniLogo.onerror = () => handleTeamLogoError(userMiniLogo, userTeamObj.code);
+      userMiniLogo.src = userTeamObj.logo;
+      document.getElementById('user-team-badge').textContent = `${state.userTeam} PURSE`;
+      document.getElementById('user-remaining-purse').textContent = `₹${userTeamObj.purse.toFixed(2)} CR`;
+
+      const isUserLeading = state.highestBidderTeam === state.userTeam;
+      const isUserPassed = state.passedTeams.has(state.userTeam);
+      document.getElementById('consecutive-lock-banner').classList.toggle('hidden', !isUserLeading);
+
+      const increments = [
+        { id: 'btn-bid-20l', inc: 0.20 },
+        { id: 'btn-bid-50l', inc: 0.50 },
+        { id: 'btn-bid-1cr', inc: 1.00 },
+        { id: 'btn-bid-2cr', inc: 2.00 }
+      ];
+
+      increments.forEach(item => {
+        const nextTotal = state.highestBidderTeam ? state.currentBid + item.inc : state.currentBid;
+        const canAfford = userTeamObj.purse >= nextTotal;
+        const disabled = isUserLeading || isUserPassed || !canAfford || state.isPaused || state.isHammerPhase;
+        document.getElementById(item.id).disabled = disabled;
+      });
+
+      document.getElementById('btn-pass').disabled = isUserLeading || isUserPassed || state.isPaused || state.isHammerPhase;
+    }
+
+    function placeUserBid(increment) {
+      if (state.isPaused || state.isHammerPhase) return;
+      if (state.highestBidderTeam === state.userTeam) return;
+
+      const nextAmount = state.highestBidderTeam === null
+        ? state.currentBid
+        : Number((state.currentBid + increment).toFixed(2));
+
+      if (state.teamsData[state.userTeam].purse < nextAmount) return;
+
+      applyIncomingBid(state.userTeam, nextAmount, state.userName);
+      if (state.channel) {
+        state.channel.postMessage({ type: 'BID', teamCode: state.userTeam, amount: nextAmount, bidderName: state.userName });
+      }
+    }
+
+    function applyIncomingBid(teamCode, amount, bidderName) {
+      if (state.highestBidderTeam === teamCode) return;
+
+      state.currentBid = amount;
+      state.highestBidderTeam = teamCode;
+      state.timeLeft = state.bidDuration;
+
+      // Update background immediately with the 2026 logo of the team holding the highest bid
+      updateHighestBidderBackground(teamCode);
+
+      updateBidUI();
+      updateTimerRingVisual();
+      scheduleSimulatedOpponentBid();
+    }
+
+    function passCurrentPlayer() {
+      state.passedTeams.add(state.userTeam);
+      updateBidUI();
+    }
+
+    function scheduleSimulatedOpponentBid() {
+      clearTimeout(state.aiTimeout);
+      if (state.isPaused || state.isHammerPhase) return;
+
+      const player = PLAYERS_POOL[state.currentPlayerIndex];
+      const maxValuation = player.base >= 1.5
+        ? player.base + 5 + Math.random() * 10
+        : player.base + 0.4 + Math.random() * 2.5;
+
+      const delay = 1700 + Math.random() * 2200;
+      state.aiTimeout = setTimeout(() => {
+        if (state.isPaused || state.isHammerPhase) return;
+        if (state.currentBid >= maxValuation) return;
+
+        const eligibleRivals = IPL_TEAMS.filter(t =>
+          t.code !== state.userTeam &&
+          t.code !== state.highestBidderTeam &&
+          state.teamsData[t.code].purse >= state.currentBid + 0.50
+        );
+        if (eligibleRivals.length === 0) return;
+
+        const rival = eligibleRivals[Math.floor(Math.random() * eligibleRivals.length)];
+        const incOptions = player.base >= 1.5 ? [0.20, 0.50, 1.00] : [0.20, 0.50];
+        const chosenInc = incOptions[Math.floor(Math.random() * incOptions.length)];
+        const nextBid = state.highestBidderTeam === null
+          ? state.currentBid
+          : Number((state.currentBid + chosenInc).toFixed(2));
+
+        if (state.teamsData[rival.code].purse >= nextBid) {
+          applyIncomingBid(rival.code, nextBid, rival.code);
+        }
+      }, delay);
+    }
+
+    function startCountdownTimer() {
+      clearInterval(state.timerInterval);
+      updateTimerRingVisual();
+      state.timerInterval = setInterval(() => {
+        if (state.isPaused || state.isHammerPhase) return;
+        state.timeLeft -= 0.25;
+        if (state.timeLeft <= 0) {
+          state.timeLeft = 0;
+          updateTimerRingVisual();
+          clearInterval(state.timerInterval);
+          clearTimeout(state.aiTimeout);
+          finalizePlayerHammer();
+        } else {
+          updateTimerRingVisual();
+        }
+      }, 250);
+    }
+
+    function updateTimerRingVisual() {
+      const ring = document.getElementById('timer-progress-ring');
+      const text = document.getElementById('timer-seconds-text');
+      const ratio = Math.max(0, state.timeLeft / state.bidDuration);
+      const circumference = 169.6;
+      ring.style.strokeDashoffset = circumference * (1 - ratio);
+
+      if (state.timeLeft <= 3) ring.style.stroke = "#FF453A";
+      else if (state.timeLeft <= 5) ring.style.stroke = "#FFD60A";
+      else ring.style.stroke = "#0A84FF";
+
+      text.textContent = `${Math.ceil(state.timeLeft)}s`;
+    }
+
+    function togglePauseAuction() {
+      setPauseState(!state.isPaused);
+      if (state.channel) {
+        state.channel.postMessage({ type: 'PAUSE', isPaused: state.isPaused });
+      }
+    }
+
+    function setPauseState(paused) {
+      state.isPaused = paused;
+      document.getElementById('pause-overlay').classList.toggle('hidden', !paused);
+      document.getElementById('pause-label').textContent = paused ? "Resume" : "Pause";
+      updateBidUI();
+      if (!paused && !state.isHammerPhase) {
+        scheduleSimulatedOpponentBid();
+      }
+    }
+
+    function finalizePlayerHammer() {
+      state.isHammerPhase = true;
+      updateBidUI();
+      const player = PLAYERS_POOL[state.currentPlayerIndex];
+      const isSold = state.highestBidderTeam !== null;
+
+      const sweepOverlay = document.getElementById('sold-sweep-overlay');
+      const sweepText = document.getElementById('sweep-status-text');
+      const sweepSub = document.getElementById('sweep-sub-text');
+
+      if (isSold) {
+        const winningTeam = state.teamsData[state.highestBidderTeam];
+        winningTeam.purse = Number((winningTeam.purse - state.currentBid).toFixed(2));
+        winningTeam.players.push({ ...player, soldPrice: state.currentBid, teamCode: winningTeam.code, teamName: winningTeam.name });
+        state.soldHistory.push({ ...player, soldPrice: state.currentBid, teamCode: winningTeam.code, teamName: winningTeam.name });
+
+        sweepText.textContent = "SOLD";
+        sweepText.style.color = "#30D158";
+        sweepSub.textContent = `${player.name.toUpperCase()} • ${formatRupees(state.currentBid).toUpperCase()}`;
+      } else {
+        sweepText.textContent = "UNSOLD";
+        sweepText.style.color = "#FF453A";
+        sweepSub.textContent = `${player.name.toUpperCase()} • PASSED`;
+      }
+
+      sweepOverlay.classList.remove('hidden');
+      const banner = document.getElementById('sold-sweep-banner');
+      banner.classList.remove('sold-sweep-ribbon');
+      void banner.offsetWidth;
+      banner.classList.add('sold-sweep-ribbon');
+
+      setTimeout(() => {
+        sweepOverlay.classList.add('hidden');
+        if (isSold) {
+          showFullscreenPlayerCelebration(player, state.teamsData[state.highestBidderTeam], state.currentBid);
+        } else {
+          advanceToNextPlayer();
+        }
+      }, 1400);
+    }
+
+    function showFullscreenPlayerCelebration(player, winningTeam, soldPrice) {
+      const overlay = document.getElementById('celebration-fullscreen-overlay');
+      const celebImg = document.getElementById('celebration-player-img');
+      applyPlayerImage(celebImg, player);
+
+      const wm = document.getElementById('celebration-team-watermark');
+      wm.onerror = () => handleTeamLogoError(wm, winningTeam.code);
+      wm.src = winningTeam.logo;
+
+      const crest = document.getElementById('celebration-team-crest');
+      crest.onerror = () => handleTeamLogoError(crest, winningTeam.code);
+      crest.src = winningTeam.logo;
+
+      document.getElementById('celebration-badge').textContent = winningTeam.name.toUpperCase();
+      document.getElementById('celebration-headline').textContent =
+        `${player.name} sold to ${winningTeam.name} for ${formatRupees(soldPrice)}`;
+
+      overlay.classList.remove('hidden');
+      launchCrackersAnimation();
+    }
+
+    function advanceToNextPlayer() {
+      document.getElementById('celebration-fullscreen-overlay').classList.add('hidden');
+      stopCrackersAnimation();
+      loadPlayerOntoStage(state.currentPlayerIndex + 1);
+    }
+
+    let crackerAnimId = null;
+    function launchCrackersAnimation() {
+      const canvas = document.getElementById('cracker-canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      let particles = [];
+      const colors = ['#30D158', '#0A84FF', '#FFD60A', '#FF453A', '#F5F5F7'];
+
+      function createBurst(x, y) {
+        for (let i = 0; i < 60; i++) {
+          const angle = (Math.PI * 2 * i) / 60 + (Math.random() - 0.5) * 0.2;
+          const speed = 2.5 + Math.random() * 6;
+          particles.push({
+            x, y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            alpha: 1,
+            decay: 0.014 + Math.random() * 0.015,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            size: 2 + Math.random() * 2.2
+          });
+        }
+      }
+
+      createBurst(canvas.width * 0.25, canvas.height * 0.28);
+      createBurst(canvas.width * 0.75, canvas.height * 0.25);
+      setTimeout(() => createBurst(canvas.width * 0.5, canvas.height * 0.22), 450);
+
+      function loop() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        particles.forEach(pt => {
+          pt.x += pt.vx;
+          pt.y += pt.vy;
+          pt.vy += 0.07;
+          pt.alpha -= pt.decay;
+          if (pt.alpha > 0) {
+            ctx.globalAlpha = pt.alpha;
+            ctx.fillStyle = pt.color;
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        });
+        particles = particles.filter(pt => pt.alpha > 0);
+        crackerAnimId = requestAnimationFrame(loop);
+      }
+      loop();
+    }
+
+    function stopCrackersAnimation() {
+      if (crackerAnimId) cancelAnimationFrame(crackerAnimId);
+    }
+
+    function renderAllTeamsView() {
+      const container = document.getElementById('all-teams-list');
+      container.innerHTML = Object.values(state.teamsData).map(t => {
+        const boughtBadges = t.players.length
+          ? t.players.map(pl => `
+              <div class="bg-[#181B22] border border-white/[0.06] pl-1.5 pr-3 py-1 rounded-full text-[11px] font-medium text-[#F5F5F7] flex items-center gap-2">
+                <img src="players/${pl.id}.png" alt="${pl.name}" data-attempt="0" onerror="handlePlayerImgError(this, '${pl.id}')" class="w-5 h-5 rounded-full object-cover bg-[#111318]" />
+                <span>${pl.name}</span>
+                <span class="text-[#30D158] tabular-nums">${formatRupees(pl.soldPrice)}</span>
+              </div>
+            `).join('')
+          : `<span class="text-xs text-[#5C606E]">No players signed yet</span>`;
+
+        return `
+          <div class="surface-card rounded-2xl p-4 flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-3">
+                <img src="${t.logo}" alt="${t.code}" onerror="handleTeamLogoError(this, '${t.code}')" class="w-10 h-10 object-contain" />
+                <div>
+                  <div class="text-sm font-semibold">${t.name}</div>
+                  <div class="text-xs text-[#8E929F] tabular-nums">${t.players.length} Signed</div>
+                </div>
+              </div>
+              <div class="text-right">
+                <div class="text-sm font-bold text-[#30D158] tabular-nums">₹${t.purse.toFixed(2)} CR</div>
+                <div class="text-[10px] font-medium text-[#8E929F]">REMAINING</div>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-1.5 pt-2.5 border-t border-white/[0.06]">
+              ${boughtBadges}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function setDirectoryMode(mode) {
+      state.directoryMode = mode;
+      document.getElementById('dir-mode-sold').className = mode === 'sold'
+        ? 'py-2 rounded-full text-xs font-semibold bg-[#222630] text-[#F5F5F7]'
+        : 'py-2 rounded-full text-xs font-medium text-[#8E929F]';
+      document.getElementById('dir-mode-pool').className = mode === 'pool'
+        ? 'py-2 rounded-full text-xs font-semibold bg-[#222630] text-[#F5F5F7]'
+        : 'py-2 rounded-full text-xs font-medium text-[#8E929F]';
+      renderSortedPlayersView();
+    }
+
+    function setRoleFilter(role) {
+      state.roleFilter = role;
+      ['All', 'Batsman', 'Bowler', 'All-Rounder'].forEach(r => {
+        const btn = document.getElementById('filter-' + r);
+        if (r === role) {
+          btn.style.background = '#F5F5F7';
+          btn.style.color = '#090A0D';
+          btn.style.borderColor = 'transparent';
+        } else {
+          btn.style.background = '';
+          btn.style.color = '#F5F5F7';
+          btn.style.borderColor = '';
+        }
+      });
+      renderSortedPlayersView();
+    }
+
+    function renderSortedPlayersView() {
+      document.getElementById('total-sold-counter').textContent = `${state.soldHistory.length} / ${PLAYERS_POOL.length}`;
+      const query = (document.getElementById('player-search-input')?.value || '').trim().toLowerCase();
+
+      const sourceList = state.directoryMode === 'sold' ? state.soldHistory : PLAYERS_POOL;
+      const filtered = sourceList.filter(p => {
+        const matchesRole = state.roleFilter === 'All' || p.role === state.roleFilter;
+        const matchesQuery = !query || p.name.toLowerCase().includes(query);
+        return matchesRole && matchesQuery;
+      });
+
+      const grid = document.getElementById('sorted-players-grid');
+      if (filtered.length === 0) {
+        const emptyMsg = state.directoryMode === 'sold'
+          ? `No ${state.roleFilter === 'All' ? '' : state.roleFilter} players sold yet.`
+          : `No matching ${state.roleFilter === 'All' ? '' : state.roleFilter} players found.`;
+        grid.innerHTML = `<div class="col-span-full surface-card rounded-2xl p-8 text-center text-xs text-[#8E929F]">${emptyMsg}</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(p => {
+        const teamObj = TEAM_BY_CODE[state.directoryMode === 'sold' ? p.teamCode : p.ipl2025Team];
+        if (state.directoryMode === 'sold') {
+          return `
+            <div class="surface-card rounded-2xl p-3.5 flex items-center gap-3.5">
+              <div class="w-14 h-16 rounded-xl bg-white/[0.03] flex items-center justify-center overflow-hidden shrink-0">
+                <img src="players/${p.id}.png" alt="${p.name}" loading="lazy" data-attempt="0" onerror="handlePlayerImgError(this, '${p.id}')" class="w-full h-full object-contain" />
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#8E929F]">
+                  ${teamObj ? `<img src="${teamObj.logo}" alt="${teamObj.code}" onerror="handleTeamLogoError(this, '${teamObj.code}')" class="w-3.5 h-3.5 object-contain" />` : ''}
+                  <span>${p.role} • ${p.teamCode}</span>
+                </div>
+                <div class="text-sm font-semibold mt-0.5 truncate">${p.name}</div>
+                <div class="text-xs font-semibold text-[#30D158] mt-1 tabular-nums">Sold: ${formatRupees(p.soldPrice)}</div>
+              </div>
+            </div>
+          `;
+        } else {
+          return `
+            <div class="surface-card rounded-2xl p-3.5 flex items-center gap-3.5">
+              <div class="w-14 h-16 rounded-xl bg-white/[0.03] flex items-center justify-center overflow-hidden shrink-0">
+                <img src="players/${p.id}.png" alt="${p.name}" loading="lazy" data-attempt="0" onerror="handlePlayerImgError(this, '${p.id}')" class="w-full h-full object-contain" />
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#8E929F]">
+                  ${teamObj ? `<img src="${teamObj.logo}" alt="${teamObj.code}" onerror="handleTeamLogoError(this, '${teamObj.code}')" class="w-3.5 h-3.5 object-contain" />` : ''}
+                  <span>${p.role} • ${p.ipl2025Team}</span>
+                </div>
+                <div class="text-sm font-semibold mt-0.5 truncate">${p.name}</div>
+                <div class="text-xs font-medium text-[#8E929F] mt-1 tabular-nums">Base: ${formatRupees(p.base)}</div>
+              </div>
+            </div>
+          `;
+        }
+      }).join('');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initTeamSelectors();
+      setTimeout(dismissEntrySplash, 1450);
+
+      const params = new URLSearchParams(window.location.search);
+      const roomParam = params.get('room');
+      if (roomParam) {
+        document.getElementById('join-room-input').value = roomParam.toUpperCase();
+        navigateTo('view-join');
+      }
+    });
+  </script>
+</body>
+</html>
